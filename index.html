@@ -564,11 +564,16 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
   <div id="admHome">
     <div class="admtiles">
       <button class="admtile" onclick="admGo('membres')"><span class="admti">👥</span><span class="admtx"><span class="admtt">Gestion des membres</span><span class="admts" id="admSubM"></span></span><span class="admar">›</span></button>
+      <button class="admtile" onclick="admGo('bilan')"><span class="admti">📈</span><span class="admtx"><span class="admtt">Bilan et intérêt de l’appli</span><span class="admts" id="admSubS">Chiffres clés, présence, sorties spéciales</span></span><span class="admar">›</span></button>
       <button class="admtile" onclick="admGo('avis')"><span class="admti">💡</span><span class="admtx"><span class="admtt">Avis et amélioration</span><span class="admts" id="admSubA"></span></span><span class="admar">›</span></button>
       <button class="admtile" onclick="admGo('bar')"><span class="admti">🍺</span><span class="admtx"><span class="admtt">Gestion du bar</span><span class="admts" id="admSubB"></span></span><span class="admar">›</span></button>
       <button class="admtile" onclick="admGo('events')"><span class="admti">📅</span><span class="admtx"><span class="admtt">Gestion des évènements</span><span class="admts" id="admSubE"></span></span><span class="admar">›</span></button>
     </div>
     <div class="adang"><div class="ast" style="color:var(--R);">⚠️ Zone Danger</div><div class="imp-note" style="margin-top:0;">Supprime tous les évènements <b>et</b> toutes les inscriptions de bénévoles du bar.</div><button class="bd" style="width:100%;" onclick="confReset()">Réinitialiser évènements et bar</button></div>
+  </div>
+  <div id="admSecS" class="admsec" style="display:none">
+    <div class="admhd"><button class="be" onclick="admGo('home')">← Retour</button><span>📈 Bilan et intérêt de l’appli</span></div>
+    <div id="bilBody"></div>
   </div>
   <div id="admSecA" class="admsec" style="display:none">
     <div class="admhd"><button class="be" onclick="admGo('home')">← Retour</button><span>💡 Avis et amélioration</span></div>
@@ -1982,7 +1987,7 @@ const admNorm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCa
 const admEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.admGo=s=>{
   if(!isAdm()){showT('Accès refusé.');return;}
-  const map={home:'admHome',avis:'admSecA',membres:'admSecM',events:'admSecE',bar:'admSecB'};
+  const map={home:'admHome',bilan:'admSecS',avis:'admSecA',membres:'admSecM',events:'admSecE',bar:'admSecB'};
   Object.values(map).forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
   document.getElementById(map[s]||'admHome').style.display='';
   admAfter();demRender();
@@ -2037,7 +2042,7 @@ function admTiles(){
   const dec=EVs.filter(e=>e.barMode==='decider'&&(e.date||'')>=td&&e.type!=='club').length;
   if(dec){const el=document.getElementById('admSubB');if(el){el.textContent+=` · ❓ ${dec} évènement${dec>1?'s':''} : bar à décider`;el.className='admts warn';}}
 }
-function admAfter(){if(!isAdm())return;admTiles();avRender();admRenderBar();admFilterMem();admRenderCfg();}
+function admAfter(){if(!isAdm())return;admTiles();avRender();bilRender();admRenderBar();admFilterMem();admRenderCfg();}
 
 // ═══ MULTI-DISCIPLINES : formulaire ═══
 function buildFml(){
@@ -2211,7 +2216,7 @@ function shortCard(ev){
   const org=(ev.type==='sportif'&&!isOwn(ev))?` <span class="hdep" style="background:rgba(66,103,178,.15);color:#1e3a8a;">🤝 ${hx(ev.organisateur)}</span>`:'';
   const lieuTxt=ev.lieu&&ev.lieu.trim()!==ville?hx(ev.lieu):'';
   const ks=kmSummary(ev),mine=(my==='oui')?discTag(ev,CU.id):'';
-  return`<div class="hcard" id="h-${ev.id}"><div class="hd">${fmtS(ev.date)}${heure?' · '+(hasDeps(ev)?'dès ':'')+heure:''}${isFerie(ev.date)?' · 🇫🇷 férié':''}${cat||typ?' · <span class="hcat">'+(cat||typ)+'</span>':''}</div><div class="ht">${hx(ev.nom)}</div><div class="hv">📍 ${hx(ville)||'Lieu à confirmer'}${trChip(ev)}${isSpc(ev)?'<span class="hdep">⭐ Spéciale</span>':''}${org}</div>${(lieuTxt||hasDeps(ev))?`<div class="hs">🏁 ${lieuTxt}${hasDeps(ev)?(lieuTxt?' · ':'')+'départs selon la distance':''}</div>`:''}${ks?`<div class="hk">${ks}${mine?' · 🎯'+mine:''}</div>`:''}<div class="hpl">👥 <a onclick="showPart('${ev.id}')">${nIns(ev)} inscrit${nIns(ev)>1?'s':''} · voir les participants</a>${ev.logi?` · <a onclick="lgSortie('${ev.id}')">🚗 logistique</a>`:''}${ev.resa?` · <a onclick="rsScreen('${ev.id}')">🍽️ réserver</a>`:''}</div><div class="hpp"><button class="${my==='oui'?'on-o':''}" onclick="setPart('${ev.id}','oui')">✅ Je participe</button><button class="${my==='non'?'on-n':''}" onclick="setPart('${ev.id}','non')">❌ Absent</button><button class="${my==='nsp'?'on-k':''}" onclick="setPart('${ev.id}','nsp')">🤔 Peut-être</button><button class="${my==='benev'?'on-b':''}" onclick="setPart('${ev.id}','benev')">🤝 Bénévole</button><button class="hmore" onclick="goEv('${ev.id}')" aria-label="Voir le détail">Détail ›</button></div></div>`;
+  return`<div class="hcard" id="h-${ev.id}"><div class="hd">${fmtS(ev.date)}${heure?' · '+(hasDeps(ev)?'dès ':'')+heure:''}${isFerie(ev.date)?' · 🇫🇷 férié':''}${cat||typ?' · <span class="hcat">'+(cat||typ)+'</span>':''}</div><div class="ht">${hx(ev.nom)}</div><div class="hv">📍 ${hx(ville)||'Lieu à confirmer'}${trChip(ev)}${isSpc(ev)?'<span class="hdep">⭐ Spéciale</span>':''}${org}</div>${(lieuTxt||hasDeps(ev))?`<div class="hs">🏁 ${lieuTxt}${hasDeps(ev)?(lieuTxt?' · ':'')+'départs selon la distance':''}</div>`:''}${ks?`<div class="hk">${ks}${mine?' · 🎯'+mine:''}</div>`:''}<div class="hpl">👥 <a onclick="showPart('${ev.id}')">${nIns(ev)} inscrit${nIns(ev)>1?'s':''}${evLineX(ev)} · voir les participants</a>${isSpc(ev)&&canAssign(ev)?` · <a onclick="bilOpen('${ev.id}')">📊 bilan</a>`:''}${ev.logi?` · <a onclick="lgSortie('${ev.id}')">🚗 logistique</a>`:''}${ev.resa?` · <a onclick="rsScreen('${ev.id}')">🍽️ réserver</a>`:''}</div><div class="hpp"><button class="${my==='oui'?'on-o':''}" onclick="setPart('${ev.id}','oui')">✅ Je participe</button><button class="${my==='non'?'on-n':''}" onclick="setPart('${ev.id}','non')">❌ Absent</button><button class="${my==='nsp'?'on-k':''}" onclick="setPart('${ev.id}','nsp')">🤔 Peut-être</button><button class="${my==='benev'?'on-b':''}" onclick="setPart('${ev.id}','benev')">🤝 Bénévole</button><button class="hmore" onclick="goEv('${ev.id}')" aria-label="Voir le détail">Détail ›</button></div></div>`;
 }
 function renderHomeBar(T,E){
   const days=nextBarDays(40).filter(ds=>ds>=T&&ds<=E);
@@ -2701,6 +2706,109 @@ function avRender(){
   }catch(e){console.error(e);}
 }
 window.avRender=avRender;window.avGet=()=>AVs;
+
+// ═══ BILAN : participants, sorties spéciales, présence, bar, intérêt de l'appli ═══
+function evCnt(ev){const c={oui:0,benev:0,nsp:0,non:0};Object.values(ev.participations||{}).forEach(v=>{if(c[v]!==undefined)c[v]++;});c.rep=c.oui+c.benev+c.nsp+c.non;return c;}
+function evLineX(ev){const c=evCnt(ev),ac=accTot(ev);let t='';if(c.benev)t+=` dont 🤝 ${c.benev}`;if(ac)t+=` + ${ac} accomp.`;if(c.nsp)t+=` · 🤔 ${c.nsp}`;return t;}
+const pctS=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+function evBilan(ev){
+  const c=evCnt(ev),n=c.oui+c.benev,ac=accTot(ev),sr=Math.max(0,MEs.length-c.rep);
+  let h=`<div class="lgc"><h4>👥 Inscriptions</h4><div><b>${n}</b> inscrit${n>1?'s':''}${ac?` + <b>${ac}</b> accompagnant${ac>1?'s':''}`:''}</div><div class="lgsm">✅ ${c.oui} participent · 🤝 ${c.benev} bénévoles · 🤔 ${c.nsp} peut-être · ❌ ${c.non} absents · ⏳ ${sr} sans réponse (${pctS(c.rep,MEs.length)} ont répondu)</div></div>`;
+  const rows=ev.logi?lgRows(ev).filter(r=>!r.none):[];
+  const dsc={};
+  (ev.logi?rows.map(r=>r.role):Object.entries(ev.participations||{}).filter(([,v])=>v==='oui').map(([id])=>((ev.choix&&ev.choix[id])||{}).d||'')).forEach(d=>{if(!d)return;const k=d==='benev'?'🤝 Bénévole':d==='repas'?'🍽️ Repas seul':(DISC[d]?DISC[d].i+' '+d:d);dsc[k]=(dsc[k]||0)+1;});
+  const dl=Object.entries(dsc).map(([k,v])=>`${k} <b>${v}</b>`).join(' · ');
+  if(dl)h+=`<div class="lgc"><h4>🚴 Sports choisis</h4><div>${dl}</div></div>`;
+  if(ev.logi&&ev.logi.repas!==false){const rn=rows.reduce((a,r)=>a+(+r.rn||0),0);h+=`<div class="lgc"><h4>🍽️ Repas réservés</h4><div><b>${rn}</b> personne${rn>1?'s':''}${ev.logi.repasPrix?` · ${eur(ev.logi.repasPrix*rn)}`:''}</div></div>`;}
+  if(ev.spec&&(ev.spec.etapes||[]).length){
+    const E=ev.spec.etapes,cn={};E.forEach(e=>cn[e.id]={a:0,e:0});
+    Object.values(ev.specRep||{}).forEach(r=>_toArr(r&&r.et).forEach(x=>{if(cn[x])cn[x].a++;}));
+    Object.keys(ev.acc||{}).forEach(o=>accOf(ev,o).forEach(a=>_toArr(a.e).forEach(x=>{if(cn[x]){if(a.t==='e')cn[x].e++;else cn[x].a++;}})));
+    h+=`<div class="lgc"><h4>🗓️ Étapes réservées</h4>${E.map(e=>{const x=cn[e.id],t=x.a+x.e;return`<div>${hx(e.k||'Étape')}${e.lieu?' · '+hx(e.lieu):''} : <b>${t}</b>${e.cap?' / '+e.cap:''}${x.e?` <span class="lgsm">(dont ${x.e} enfant${x.e>1?'s':''})</span>`:''}</div>`;}).join('')}</div>`;
+  }
+  if(ev.logi){
+    h+=`<div class="lgc"><h4>🚗 Places et vélos : cohérence</h4>`;
+    [['al','🚩 Aller'],['re','🏁 Retour']].forEach(([k,lab])=>{const V=lgVeh(rows,ev,k);
+      h+=`<div style="margin:4px 0;"><b>${lab}</b><div class="${V.seatMiss?'lgw':'lgg'}">${V.seatMiss?'⚠️':'✅'} Personnes : besoin ${V.pn} / ${V.seatsTot} places offertes (solde ${V.seatsTot-V.pn})</div><div class="${V.bikeMiss?'lgw':'lgg'}">${V.bikeMiss?'⚠️':'✅'} Vélos : besoin ${V.bikeNeed} / ${V.bikesTot} emplacements (solde ${V.bikesTot-V.bikeNeed})</div>${V.unp.length?`<div class="lgw">⚠️ ${V.unp.length} passager${V.unp.length>1?'s':''} sans voiture : ${V.unp.map(r=>hx(r.n)).join(', ')}</div>`:''}${V.vel.length?`<div class="lgsm">🚴 ${V.vel.length} y vont à vélo</div>`:''}<div class="lgsm">🚗 ${V.vs.length} véhicule${V.vs.length>1?'s':''}</div></div>`;});
+    h+='</div>';
+    const due=rows.reduce((a,r)=>a+lgDue(ev,r),0),paid=rows.filter(r=>r.pay).reduce((a,r)=>a+lgDue(ev,r),0);
+    if(due)h+=`<div class="lgc"><h4>💶 Paiements</h4><div>Dû <b>${rsE(due)}</b> · encaissé <b>${rsE(paid)}</b> · reste <b class="${due-paid>0?'lgw':'lgg'}">${rsE(due-paid)}</b></div></div>`;
+  }
+  return h;
+}
+window.bilOpen=id=>{
+  const ev=EVs.find(e=>e.id===id);if(!ev)return;
+  let m=document.getElementById('mBil');
+  if(!m){m=document.createElement('div');m.className='mo';m.id='mBil';document.body.appendChild(m);}
+  m.innerHTML=`<div class="mdl"><button class="mc" onclick="cm('mBil')">×</button><div class="mt2">📊 BILAN</div><div class="imp-note"><b>${hx(ev.nom)}</b> · ${fmtS(ev.date)}</div>${evBilan(ev)}</div>`;
+  m.classList.add('open');
+};
+const memDisc=d=>MEs.filter(m=>discList(m.disc).includes(d));
+function evByDisc(e){
+  const out={};
+  Object.entries(e.participations||{}).forEach(([id,v])=>{if(v!=='oui')return;
+    const ch=((e.choix&&e.choix[id])||{}).d;let d=ch&&DISC[ch]?ch:((e.disciplines||[]).length===1?e.disciplines[0]:'');
+    if(!d){const m=MEs.find(x=>x.id===id),l=m?discList(m.disc):[];d=l.find(x=>(e.disciplines||[]).includes(x))||'';}
+    if(d)out[d]=(out[d]||0)+1;});
+  return out;
+}
+function bilData(){
+  const today=isoL(new Date());
+  const sp=EVs.filter(e=>e.type==='sportif'&&e.date&&Object.keys(e.participations||{}).length);
+  const past=sp.filter(e=>e.date<today),fut=sp.filter(e=>e.date>=today);
+  const clubPast=past.filter(e=>/sortie club/i.test(e.categorie||''));
+  const att={};
+  ['VTT','Route'].forEach(d=>{const den=memDisc(d).length;const ev=clubPast.filter(e=>(e.disciplines||[]).includes(d));
+    const tot=ev.reduce((a,e)=>a+(evByDisc(e)[d]||0),0);
+    const uniq=new Set();sp.forEach(e=>Object.entries(e.participations||{}).forEach(([id,v])=>{if(v==='oui'&&discList((MEs.find(m=>m.id===id)||{}).disc).includes(d))uniq.add(id);}));
+    att[d]={den,n:ev.length,avg:ev.length?tot/ev.length:0,rate:ev.length&&den?tot/ev.length/den:null,eng:uniq.size};});
+  const st=admBarStats(20),emptyDays=st.days.filter(ds=>BSs[ds]!==false&&!((BAs[ds]||{}).b1||(BAs[ds]||{}).b2));
+  return{today,past,fut,clubPast,att,st,emptyDays,spec:EVs.filter(e=>!e.virtual&&isSpc(e)).sort((a,b)=>a.date.localeCompare(b.date))};
+}
+function bilKpi(){
+  const REAL=EVs.filter(e=>!e.virtual);
+  const ins=REAL.reduce((s,e)=>s+nIns(e),0),acc=REAL.reduce((s,e)=>s+accTot(e),0);
+  const spec=REAL.filter(isSpc);
+  const act=new Set();REAL.forEach(e=>Object.keys(e.participations||{}).forEach(id=>act.add(id)));
+  Object.values(BAs||{}).forEach(b=>{if(b){if(b.b1)act.add(b.b1);if(b.b2)act.add(b.b2);}});
+  const barV=Object.values(BAs||{}).reduce((a,b)=>a+(b&&b.b1?1:0)+(b&&b.b2?1:0),0);
+  let due=0,paid=0,repas=0;spec.forEach(e=>{if(e.logi){const R=lgRows(e).filter(r=>!r.none);due+=R.reduce((a,r)=>a+lgDue(e,r),0);paid+=R.filter(r=>r.pay).reduce((a,r)=>a+lgDue(e,r),0);repas+=R.reduce((a,r)=>a+(+r.rn||0),0);}});
+  REAL.filter(e=>e.resa).forEach(e=>{repas+=rsLines(e).length;});
+  const mic=AVs.filter(a=>a.type==='micro'),fin=AVs.filter(a=>a.type==='final');
+  const happy=mic.length?Math.round(mic.filter(a=>a.note===3).length/mic.length*100):null;
+  return{ins,acc,spec:spec.length,act:act.size,mem:MEs.length,pw:MEs.filter(m=>m.pwdSet||m.pwdH).length,barV,due,paid,repas,happy,micN:mic.length,finN:fin.length,evN:REAL.length};
+}
+function bilText(){
+  const k=bilKpi(),D=bilData();
+  const L=[`📈 Bilan Agenda Lys-Cyclo au ${fmtS(D.today)}`,`• ${k.act} adhérents actifs sur ${k.mem} (${pctS(k.act,k.mem)})`,`• ${k.evN} évènements, ${k.ins} inscriptions${k.acc?` + ${k.acc} accompagnants`:''}`,`• ${k.spec} sortie(s) spéciale(s) gérée(s) : ${k.repas} repas réservés${k.due?`, ${rsE(k.due)} suivis (${rsE(k.paid)} encaissés)`:''}`,`• ${k.barV} créneaux de bar pourvus ; ${D.emptyDays.length} jour(s) de bar sans bénévole parmi les ${D.st.days.length} prochains`];
+  ['VTT','Route'].forEach(d=>{const a=D.att[d];if(a.rate!==null)L.push(`• Présence moyenne ${d} : ${a.avg.toFixed(1).replace('.',',')} par sortie club (${pctS(a.avg,a.den)} des ${a.den} ${d} référencés)`);});
+  if(k.happy!==null)L.push(`• Satisfaction : ${k.happy} % de retours 😀 (${k.micN} avis)`);
+  return L.join('\n');
+}
+window.bilCopy=async()=>{const t=bilText();if(navigator.share){try{await navigator.share({text:t});return;}catch(e){if(e&&e.name==='AbortError')return;}}try{await navigator.clipboard.writeText(t);showT('Bilan copié ✅');}catch(e){showT('Copie impossible.');}};
+function bilRender(){
+  try{
+  const B=document.getElementById('bilBody');if(!B||!isAdm())return;
+  const k=bilKpi(),D=bilData();
+  const kp=(v,l,w)=>`<div style="flex:1;min-width:${w||96}px;border:1px solid var(--bb);border-radius:10px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;color:var(--j);">${v}</div><div class="hint">${l}</div></div>`;
+  const T='font-weight:700;font-size:13px;margin:12px 0 5px;';
+  let h=`<div class="imp-note" style="margin-top:0;">Tout est calculé automatiquement à partir des données de l’appli. Pour convaincre : montrez ces chiffres, puis comparez avec la gestion d’avant (messages dispersés, tableurs, relances).</div>
+  <div style="${T}">🎯 Chiffres clés</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${kp(k.act+'/'+k.mem,'adhérents actifs ('+pctS(k.act,k.mem)+')')}${kp(k.ins,'inscriptions enregistrées')}${kp(k.spec,'sorties spéciales gérées')}${kp(k.repas,'repas réservés')}${kp(k.barV,'créneaux bar pourvus')}${k.due?kp(rsE(k.paid)+' / '+rsE(k.due),'paiements suivis',120):''}${k.happy!==null?kp(k.happy+' %','retours 😀 ('+k.micN+' avis)'):''}</div>`;
+  // bar
+  h+=`<div style="${T}">🍺 Bar : prochains jours</div><div class="sprow">${D.st.days.length} prochains jours de bar : ✅ ${D.st.full} complets · 🟡 ${D.st.half} à demi · 🔴 <b>${D.emptyDays.length}</b> sans bénévole · ⛔ ${D.st.closed} fermés${D.emptyDays.length?`<div class="hint" style="margin-top:3px;">Sans bénévole : ${D.emptyDays.slice(0,10).map(d=>fmtS(d)).join(', ')}${D.emptyDays.length>10?'…':''}</div>`:''}</div>`;
+  // présence
+  h+=`<div style="${T}">🚴 Présence des sportifs référencés</div>`;
+  ['VTT','Route'].forEach(d=>{const a=D.att[d];h+=`<div class="sprow"><b>${DISC[d].i} ${d}</b> · ${a.den} membre${a.den>1?'s':''} référencé${a.den>1?'s':''}<div style="font-size:12px;margin-top:3px;">Présence moyenne par sortie club : <b>${a.rate===null?'– (pas encore de sortie passée avec réponses)':a.avg.toFixed(1).replace('.',',')+' ('+pctS(a.avg,a.den)+')'}</b><br>Ont participé à au moins une sortie : <b>${a.eng}</b> / ${a.den} (${pctS(a.eng,a.den)})</div></div>`;});
+  const rowsE=[...D.past.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6),...D.fut.slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6)];
+  if(rowsE.length)h+=`<div class="sprow"><b>Par sortie</b>${rowsE.map(e=>{const bd=evByDisc(e);return`<div style="font-size:11px;border-top:1px solid #e1ecf4;padding:3px 0;">${fmtS(e.date)} · ${hx(e.nom)} <span class="hint">${e.date<D.today?'(passée)':'(à venir)'}</span><br>${Object.entries(bd).map(([d,n])=>`${DISC[d].i} ${d} <b>${n}</b>/${memDisc(d).length} (${pctS(n,memDisc(d).length)})`).join(' · ')||'<span class="hint">aucune discipline renseignée</span>'} · ${nIns(e)} inscrit${nIns(e)>1?'s':''}</div>`;}).join('')}</div>`;
+  // spéciales
+  h+=`<div style="${T}">⭐ Sorties spéciales : vue d’ensemble</div>`;
+  h+=D.spec.length?D.spec.map(ev=>`<div class="sprow"><b>${hx(ev.nom)}</b> <span class="hint">· ${fmtS(ev.date)}</span>${evBilan(ev)}</div>`).join(''):'<div class="empty"><div class="ei">⭐</div><div>Aucune sortie spéciale pour le moment.</div></div>';
+  h+=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;"><button class="bp" onclick="bilCopy()">📣 Copier le bilan (à envoyer au bureau)</button></div><div class="imp-note">${hx(bilText()).replace(/\n/g,'<br>')}</div>`;
+  B.innerHTML=h;
+  }catch(e){console.error(e);}
+}
+window.bilRender=bilRender;window.evBilan=evBilan;window.bilText=bilText;
 
 // ═══ PREMIÈRE CONNEXION, DEMANDES D'ACCÈS, MOTS DE PASSE CHIFFRÉS ═══
 const stripPw=o=>{const{pwd,pwdH,...r}=o||{};return r;};
