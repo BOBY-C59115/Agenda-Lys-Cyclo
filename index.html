@@ -763,6 +763,18 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
   <div class="imp-note" id="partNom"></div><div id="partBody"></div>
 </div></div>
 
+<div class="mo" id="mEvAnn"><div class="mdl">
+  <button class="mc" onclick="cm('mEvAnn')">×</button><div class="mt2">📣 COMMUNIQUER SUR CETTE SORTIE</div>
+  <div class="imp-note" id="eaNom"></div>
+  <div style="display:flex;gap:5px;margin-bottom:6px;"><button class="bp" id="eaB_first" style="flex:1;padding:8px 2px;font-size:11px;" onclick="eaMode('first')">🚀 Annonce</button><button class="bs" id="eaB_relance" style="flex:1;padding:8px 2px;font-size:11px;" onclick="eaMode('relance')">⏰ Relance</button><button class="bs" id="eaB_org" style="flex:1;padding:8px 2px;font-size:11px;" onclick="eaMode('org')">📊 Point organisateurs</button></div>
+  <div id="eaAlerts"></div>
+  <input class="fi" id="eaIntro" placeholder="Phrase à ajouter en tête (facultatif)" oninput="eaBuild()" style="margin-bottom:6px;">
+  <div class="hint" id="eaHint" style="margin-bottom:4px;"></div>
+  <textarea id="eaTx" style="width:100%;min-height:280px;font-size:12px;line-height:1.5;padding:8px;border:1px solid var(--bb);border-radius:8px;color:var(--t);background:#fff;"></textarea>
+  <button class="bp" style="margin-top:8px;width:100%;" onclick="eaShare()">📤 Envoyer / partager</button>
+  <button class="be" style="margin-top:6px;width:100%;padding:9px;" onclick="eaCopy()">📋 Copier le texte</button>
+</div></div>
+
 <div class="mo" id="mAnn"><div class="mdl">
   <button class="mc" onclick="cm('mAnn')">×</button><div class="mt2">📣 ANNONCER AUX ADHÉRENTS</div>
   <div class="imp-note">Le texte ci-dessous est prêt. Vous pouvez le modifier, puis l’envoyer dans Messenger (ou WhatsApp, SMS…).</div>
@@ -1409,7 +1421,7 @@ function evCard(ev){
     const pp=DORD.filter(d=>cn[d]).map(d=>`${DISC[d].i} ${d} <b>${cn[d]}</b>`);if(sc)pp.push(`sans choix <b>${sc}</b>`);
     dcH=`<div class="dcnt">${pp.join(' · ')}${canMgEv()&&anyE?` · 💶 ≈ ${eur(est)} (tarifs adultes)`:''}</div>`;
   }
-  return`<div class="card" id="c-${ev.id}">${imgH}<div class="ch"><div class="etitle">${ev.nom}</div><div class="bdgs">${bdgsFor(ev)}</div></div>${spcBan(ev)}${tH}${fmH}<div class="emeta"><span class="mi">📅 ${fmtS(ev.date)}</span><span class="mi">🕐 ${hasDeps(ev)&&/^\d/.test(ev.heure||'')?'dès ':''}${ev.heure}${ev.heureFin?' – '+ev.heureFin:''}</span><span class="mi">📍 ${ev.lieu}</span>${ev.km&&!fmH?`<span class="mi">📏 ${ev.km} km</span>`:''}${ev.categorie?`<span class="mi">📂 ${ev.categorie}</span>`:''}${orgH}${rdvMi(ev)}${trMi(ev)}</div>${linksH}<div class="ecreat">${ev.auto&&!ev.autoMod?'🔁 Sortie club automatique (dimanches et jours fériés)':`📝 Créé le ${fmtS(ev.createdAt)} par <b>${crN}</b>`}</div>${ev.desc?`<div style="font-size:10px;color:var(--td);margin-bottom:6px;line-height:1.4;">${ev.desc}</div>`:''}<div class="pcount"><span>✅ <b>${tot}</b> participant${tot>1?'s':''}${accTot(ev)?` <span style="color:var(--td)">+ ${accTot(ev)} accompagnant${accTot(ev)>1?'s':''}</span>`:''}${non?` · ❌ ${non} absent${non>1?'s':''}`:''}</span><button onclick="showPart('${ev.id}')">👥 Voir les participants</button><button onclick="shareEv('${ev.id}')" aria-label="Partager">🔗</button></div>${my==='oui'?`<button class="accb" onclick="accOpen('${ev.id}')">➕ Accompagnants${accOf(ev,CU.id).length?' ('+accOf(ev,CU.id).length+')':''} — conjoint, enfants, amis…</button>`:''}${lgBar(ev)}${spBar(ev)}${rsBar(ev)}<div class="pp"><button class="pb ${my==='oui'?'pbo':''}" onclick="setPart('${ev.id}','oui')">✅<br>Participe</button><button class="pb ${my==='non'?'pbn':''}" onclick="setPart('${ev.id}','non')">❌<br>Absent</button><button class="pb ${my==='nsp'?'pbk':''}" onclick="setPart('${ev.id}','nsp')">🤔<br>Ne sait pas</button><button class="pb ${my==='benev'?'pbb':''}" onclick="setPart('${ev.id}','benev')">🤝<br>Bénévole</button></div>${myDiscH}${dcH}${insc}${barH(ev)}${admH}</div>`;
+  return`<div class="card" id="c-${ev.id}">${imgH}<div class="ch"><div class="etitle">${ev.nom}</div><div class="bdgs">${bdgsFor(ev)}</div></div>${spcBan(ev)}${tH}${fmH}<div class="emeta"><span class="mi">📅 ${fmtS(ev.date)}</span><span class="mi">🕐 ${hasDeps(ev)&&/^\d/.test(ev.heure||'')?'dès ':''}${ev.heure}${ev.heureFin?' – '+ev.heureFin:''}</span><span class="mi">📍 ${ev.lieu}</span>${ev.km&&!fmH?`<span class="mi">📏 ${ev.km} km</span>`:''}${ev.categorie?`<span class="mi">📂 ${ev.categorie}</span>`:''}${orgH}${rdvMi(ev)}${trMi(ev)}</div>${linksH}<div class="ecreat">${ev.auto&&!ev.autoMod?'🔁 Sortie club automatique (dimanches et jours fériés)':`📝 Créé le ${fmtS(ev.createdAt)} par <b>${crN}</b>`}</div>${ev.desc?`<div style="font-size:10px;color:var(--td);margin-bottom:6px;line-height:1.4;">${ev.desc}</div>`:''}<div class="pcount"><span>✅ <b>${tot}</b> participant${tot>1?'s':''}${accTot(ev)?` <span style="color:var(--td)">+ ${accTot(ev)} accompagnant${accTot(ev)>1?'s':''}</span>`:''}${non?` · ❌ ${non} absent${non>1?'s':''}`:''}</span><button onclick="showPart('${ev.id}')">👥 Voir les participants</button><button onclick="shareEv('${ev.id}')" aria-label="Partager">🔗</button>${(isSpc(ev)&&canAssign(ev))?`<button onclick="eaOpen('${ev.id}')">📣 Communiquer</button><button onclick="bilOpen('${ev.id}')">📊 Bilan</button>`:''}</div>${my==='oui'?`<button class="accb" onclick="accOpen('${ev.id}')">➕ Accompagnants${accOf(ev,CU.id).length?' ('+accOf(ev,CU.id).length+')':''} — conjoint, enfants, amis…</button>`:''}${lgBar(ev)}${spBar(ev)}${rsBar(ev)}<div class="pp"><button class="pb ${my==='oui'?'pbo':''}" onclick="setPart('${ev.id}','oui')">✅<br>Participe</button><button class="pb ${my==='non'?'pbn':''}" onclick="setPart('${ev.id}','non')">❌<br>Absent</button><button class="pb ${my==='nsp'?'pbk':''}" onclick="setPart('${ev.id}','nsp')">🤔<br>Ne sait pas</button><button class="pb ${my==='benev'?'pbb':''}" onclick="setPart('${ev.id}','benev')">🤝<br>Bénévole</button></div>${myDiscH}${dcH}${insc}${barH(ev)}${admH}</div>`;
 }
 window.setPart=async(evId,s)=>{
   if(!CU){showT('Connectez-vous !');return;}
@@ -2220,7 +2232,7 @@ function shortCard(ev){
   const org=(ev.type==='sportif'&&!isOwn(ev))?` <span class="hdep" style="background:rgba(66,103,178,.15);color:#1e3a8a;">🤝 ${hx(ev.organisateur)}</span>`:'';
   const lieuTxt=ev.lieu&&ev.lieu.trim()!==ville?hx(ev.lieu):'';
   const ks=kmSummary(ev),mine=(my==='oui')?discTag(ev,CU.id):'';
-  return`<div class="hcard" id="h-${ev.id}"><div class="hd">${fmtS(ev.date)}${heure?' · '+(hasDeps(ev)?'dès ':'')+heure:''}${isFerie(ev.date)?' · 🇫🇷 férié':''}${cat||typ?' · <span class="hcat">'+(cat||typ)+'</span>':''}</div><div class="ht">${hx(ev.nom)}</div><div class="hv">📍 ${hx(ville)||'Lieu à confirmer'}${trChip(ev)}${isSpc(ev)?'<span class="hdep">⭐ Spéciale</span>':''}${org}</div>${(lieuTxt||hasDeps(ev))?`<div class="hs">🏁 ${lieuTxt}${hasDeps(ev)?(lieuTxt?' · ':'')+'départs selon la distance':''}</div>`:''}${ks?`<div class="hk">${ks}${mine?' · 🎯'+mine:''}</div>`:''}<div class="hpl">👥 <a onclick="showPart('${ev.id}')">${nIns(ev)} inscrit${nIns(ev)>1?'s':''}${evLineX(ev)} · voir les participants</a>${isSpc(ev)&&canAssign(ev)?` · <a onclick="bilOpen('${ev.id}')">📊 bilan</a>`:''}${ev.logi?` · <a onclick="lgSortie('${ev.id}')">🚗 logistique</a>`:''}${ev.resa?` · <a onclick="rsScreen('${ev.id}')">🍽️ réserver</a>`:''}</div><div class="hpp"><button class="${my==='oui'?'on-o':''}" onclick="setPart('${ev.id}','oui')">✅ Je participe</button><button class="${my==='non'?'on-n':''}" onclick="setPart('${ev.id}','non')">❌ Absent</button><button class="${my==='nsp'?'on-k':''}" onclick="setPart('${ev.id}','nsp')">🤔 Peut-être</button><button class="${my==='benev'?'on-b':''}" onclick="setPart('${ev.id}','benev')">🤝 Bénévole</button><button class="hmore" onclick="goEv('${ev.id}')" aria-label="Voir le détail">Détail ›</button></div></div>`;
+  return`<div class="hcard" id="h-${ev.id}"><div class="hd">${fmtS(ev.date)}${heure?' · '+(hasDeps(ev)?'dès ':'')+heure:''}${isFerie(ev.date)?' · 🇫🇷 férié':''}${cat||typ?' · <span class="hcat">'+(cat||typ)+'</span>':''}</div><div class="ht">${hx(ev.nom)}</div><div class="hv">📍 ${hx(ville)||'Lieu à confirmer'}${trChip(ev)}${isSpc(ev)?'<span class="hdep">⭐ Spéciale</span>':''}${org}</div>${(lieuTxt||hasDeps(ev))?`<div class="hs">🏁 ${lieuTxt}${hasDeps(ev)?(lieuTxt?' · ':'')+'départs selon la distance':''}</div>`:''}${ks?`<div class="hk">${ks}${mine?' · 🎯'+mine:''}</div>`:''}<div class="hpl">👥 <a onclick="showPart('${ev.id}')">${nIns(ev)} inscrit${nIns(ev)>1?'s':''}${evLineX(ev)} · voir les participants</a>${isSpc(ev)&&canAssign(ev)?` · <a onclick="bilOpen('${ev.id}')">📊 bilan</a> · <a onclick="eaOpen('${ev.id}')">📣 communiquer</a>`:''}${ev.logi?` · <a onclick="lgSortie('${ev.id}')">🚗 logistique</a>`:''}${ev.resa?` · <a onclick="rsScreen('${ev.id}')">🍽️ réserver</a>`:''}</div><div class="hpp"><button class="${my==='oui'?'on-o':''}" onclick="setPart('${ev.id}','oui')">✅ Je participe</button><button class="${my==='non'?'on-n':''}" onclick="setPart('${ev.id}','non')">❌ Absent</button><button class="${my==='nsp'?'on-k':''}" onclick="setPart('${ev.id}','nsp')">🤔 Peut-être</button><button class="${my==='benev'?'on-b':''}" onclick="setPart('${ev.id}','benev')">🤝 Bénévole</button><button class="hmore" onclick="goEv('${ev.id}')" aria-label="Voir le détail">Détail ›</button></div></div>`;
 }
 function renderHomeBar(T,E){
   const days=nextBarDays(40).filter(ds=>ds>=T&&ds<=E);
@@ -2744,7 +2756,7 @@ window.bilOpen=id=>{
   const ev=EVs.find(e=>e.id===id);if(!ev)return;
   let m=document.getElementById('mBil');
   if(!m){m=document.createElement('div');m.className='mo';m.id='mBil';document.body.appendChild(m);}
-  m.innerHTML=`<div class="mdl"><button class="mc" onclick="cm('mBil')">×</button><div class="mt2">📊 BILAN</div><div class="imp-note"><b>${hx(ev.nom)}</b> · ${fmtS(ev.date)}</div>${evBilan(ev)}</div>`;
+  m.innerHTML=`<div class="mdl"><button class="mc" onclick="cm('mBil')">×</button><div class="mt2">📊 BILAN</div><div class="imp-note"><b>${hx(ev.nom)}</b> · ${fmtS(ev.date)}</div>${canAssign(ev)?`<button class="bp" style="width:100%;margin-bottom:8px;" onclick="cm('mBil');eaOpen('${ev.id}')">📣 Communiquer / relancer</button>`:''}${evBilan(ev)}</div>`;
   m.classList.add('open');
 };
 const memDisc=d=>MEs.filter(m=>discList(m.disc).includes(d));
@@ -2877,6 +2889,92 @@ window.lgRestrict=()=>{
   const c=g('lga'),d=g('lgb');
   document.getElementById('lgCAl').style.display=c==='cond'?'':'none';document.getElementById('lgCRe').style.display=d==='cond'?'':'none';
 };
+
+// ═══ COMMUNIQUER SUR UNE SORTIE : annonce, relance, point organisateurs ═══
+let eaId=null,eaM='first';
+function eaStats(ev){
+  const c=evCnt(ev),n=c.oui+c.benev,ac=accTot(ev);
+  const rows=ev.logi?lgRows(ev).filter(r=>!r.none):[];
+  const byF={};
+  if(ev.logi)rows.forEach(r=>{const k=DISC[r.role]?(r.role+(r.p?' '+r.p+' km':'')):(r.role==='benev'?'Bénévoles':r.role==='repas'?'Repas seul':'');if(k)byF[k]=(byF[k]||0)+1;});
+  else Object.entries(ev.participations||{}).forEach(([id,v])=>{if(v!=='oui')return;const d=((ev.choix&&ev.choix[id])||{}).d;if(d)byF[d]=(byF[d]||0)+1;});
+  const V=ev.logi?{al:lgVeh(rows,ev,'al'),re:lgVeh(rows,ev,'re')}:null;
+  const dues=rows.map(r=>({r,d:lgDue(ev,r)})),due=dues.reduce((a,x)=>a+x.d,0),paid=dues.filter(x=>x.r.pay).reduce((a,x)=>a+x.d,0);
+  const unpaid=dues.filter(x=>!x.r.pay&&x.d>0);
+  const dis=ev.disciplines||[],target=MEs.filter(m=>discList(m.disc).some(d=>dis.includes(d)));
+  const noResp=target.filter(m=>!(ev.participations||{})[m.id]).length;
+  return{c,n,ac,byF,V,due,paid,unpaid,target:target.length,noResp,days:ev.logi?lgDays(ev.logi.butoir):null};
+}
+function eaAlerts(ev,S){
+  const a=[];
+  if(S.V)[['al','à l’aller'],['re','au retour']].forEach(([k,l])=>{const v=S.V[k];
+    if(v.seatMiss&&!v.needSuiv)a.push(`🚗 Il manque ${v.seatMiss} place${v.seatMiss>1?'s':''} en voiture ${l}`);
+    if(v.bikeMiss)a.push(`🚲 Il manque ${v.bikeMiss} emplacement${v.bikeMiss>1?'s':''} vélo ${l}`);
+    if(v.needSuiv)a.push(`🚙 Aucune voiture suiveuse ${l}`);
+    if(v.unp.length)a.push(`🪑 ${v.unp.length} passager${v.unp.length>1?'s':''} sans voiture ${l}`);});
+  if(S.due&&S.due-S.paid>0)a.push(`💶 Reste à encaisser : ${rsE(S.due-S.paid)} (${S.unpaid.length} personne${S.unpaid.length>1?'s':''})`);
+  if(S.days!==null&&S.days>=0&&S.days<=3)a.push(`⏳ Date limite dans ${S.days} jour${S.days>1?'s':''}`);
+  if(S.noResp)a.push(`🙋 ${S.noResp} membre${S.noResp>1?'s':''} concerné${S.noResp>1?'s':''} sans réponse`);
+  return a;
+}
+const eaLink=ev=>location.origin+location.pathname+'#evt='+encodeURIComponent(ev.id);
+function eaCar(ev){
+  const md=ev.logi&&ev.logi.modes,out=[];if(!md)return out;
+  Object.entries(md).forEach(([k,m])=>{if(!m||m.a!=='voit')return;const[d,p]=k.split('|');const f=evFml(ev).find(x=>x.d===d),dp=p&&f?depOf(f,p):null;
+    out.push(`${d}${p?' '+p+' km':''}${dp?' → départ '+depTxt(dp):''}`);});
+  return out;
+}
+function eaBuild(){
+  const ev=EVs.find(e=>e.id===eaId);if(!ev)return;
+  const S=eaStats(ev),intro=(document.getElementById('eaIntro').value||'').trim();
+  const head=`${ev.nom} — ${lcf(fmtL(ev.date))}${/^\d/.test(ev.heure||'')?' à '+ev.heure.replace(':','h'):''}`;
+  const dl=ev.logi&&ev.logi.butoir?fmtS(ev.logi.butoir).replace(/ \d{4}$/,''):'';
+  let t='';
+  if(eaM==='first'){
+    t=`📣 ${head}\n`;if(intro)t+=`\n${intro}\n`;t+='\n';
+    if(ev.lieu)t+=`📍 ${ev.lieu}\n`;
+    if(ev.rdvLieu||ev.rdvHeure)t+=`🚩 RDV club ${ev.rdvHeure?ev.rdvHeure.replace(':','h')+' ':''}${ev.rdvLieu||''}\n`;
+    const k=plainT(kmSummary(ev));if(k)t+=`${k}\n`;
+    if(hasDeps(ev))evFml(ev).forEach(f=>parseKm(f.parcours).forEach(pp=>{const x=depOf(f,pp);if(x)t+=`   • ${f.d} ${pp} km : ${depTxt(x)}\n`;}));
+    const cars=eaCar(ev);if(cars.length)t+=`🚗 Transport en voiture à l’aller pour : ${cars.join(' ; ')}\n`;
+    if(ev.organisateur&&!isOwn(ev))t+=`🤝 Organisé par ${ev.organisateur}\n`;
+    t+=`\n🧳 Sortie spéciale : réservation obligatoire dans l’application${dl?' avant le '+dl:''}.\nVous y choisissez votre parcours, votre transport (conducteur ou passager, place pour les vélos) et ce que vous réservez.\n`;
+    t+=`\n👉 Inscrivez-vous ici : ${eaLink(ev)}`;
+  }else if(eaM==='relance'){
+    t=`⏰ RELANCE — ${head}\n`;if(intro)t+=`\n${intro}\n`;t+='\n';
+    const f=Object.entries(S.byF).map(([k,v])=>`${k} ${v}`).join(' · ');
+    t+=`📊 À ce jour : ${S.n} inscrit${S.n>1?'s':''}${S.ac?` + ${S.ac} accompagnant${S.ac>1?'s':''}`:''}${f?` (${f})`:''}\n`;
+    if(S.days!==null)t+=S.days<0?`⏳ Les inscriptions sont closes.\n`:S.days===0?`⏳ Dernier jour pour s’inscrire !\n`:`⏳ Il reste ${S.days} jour${S.days>1?'s':''} (avant le ${dl}).\n`;
+    if(S.V)[['al','à l’aller'],['re','au retour']].forEach(([k,l])=>{const v=S.V[k];
+      if(v.needSuiv)t+=`🚙 Il manque une voiture suiveuse ${l} : volontaires bienvenus !\n`;else if(v.seatMiss)t+=`🚗 Il manque ${v.seatMiss} place${v.seatMiss>1?'s':''} en voiture ${l} : conducteurs bienvenus !\n`;
+      if(v.bikeMiss)t+=`🚲 Il manque de la place pour ${v.bikeMiss} vélo${v.bikeMiss>1?'s':''} ${l}.\n`;});
+    if(S.noResp)t+=`🙋 ${S.noResp} membre${S.noResp>1?'s':''} concerné${S.noResp>1?'s':''} n’${S.noResp>1?'ont':'a'} pas encore répondu.\n`;
+    t+=`\n👉 Répondez ici (2 minutes) : ${eaLink(ev)}`;
+  }else{
+    t=`📊 POINT ORGANISATEURS — ${head}\n(Ne pas diffuser au groupe)\n\n`;
+    t+=`Inscrits : ${S.n}${S.ac?` + ${S.ac} accompagnants`:''} (✅ ${S.c.oui} · 🤝 ${S.c.benev} bénévoles · 🤔 ${S.c.nsp} · ❌ ${S.c.non}) · sans réponse : ${S.noResp}/${S.target}\n`;
+    const f=Object.entries(S.byF).map(([k,v])=>`${k} : ${v}`).join('\n   ');if(f)t+=`Par parcours :\n   ${f}\n`;
+    if(S.V)[['al','🚩 Aller'],['re','🏁 Retour']].forEach(([k,l])=>{const v=S.V[k];t+=`\n${l}\n   Personnes : besoin ${v.pn}${v.res?' + '+v.res+' réserve':''} / ${v.seatsTot} places (solde ${v.seatsTot-v.pn-v.res})\n   Vélos : besoin ${v.bikeNeed} / ${v.bikesTot} emplacements (solde ${v.bikesTot-v.bikeNeed})\n   Véhicules : ${v.vs.length}${v.unp.length?`\n   ⚠️ Sans voiture : ${v.unp.map(r=>r.n).join(', ')}`:''}${v.needSuiv?'\n   ⚠️ Aucune voiture suiveuse':''}\n`;});
+    if(S.due){t+=`\n💶 Dû ${rsE(S.due)} · encaissé ${rsE(S.paid)} · reste ${rsE(S.due-S.paid)}\n`;if(S.unpaid.length)t+=`   À encaisser : ${S.unpaid.map(x=>x.r.n+' ('+rsE(x.d)+')').join(', ')}\n`;}
+    const al=eaAlerts(ev,S);t+=al.length?`\n⚠️ Alertes\n${al.map(x=>'• '+x).join('\n')}\n`:'\n✅ Rien d’urgent.\n';
+    t+=`\n🔗 ${eaLink(ev)}`;
+  }
+  document.getElementById('eaTx').value=t;
+  const al=eaAlerts(ev,S);
+  document.getElementById('eaAlerts').innerHTML=al.length?`<div class="spwarn" style="font-size:11px;margin-bottom:6px;"><b>À surveiller</b><br>${al.map(x=>hx(x)).join('<br>')}</div>`:'<div class="hint" style="margin-bottom:6px;">✅ Rien d’urgent.</div>';
+  document.getElementById('eaHint').textContent=eaM==='org'?'Message privé : contient les noms et les montants. À envoyer aux organisateurs seulement.':'Modifiez le texte librement avant de l’envoyer. Si vous changez la phrase en tête, le texte est recalculé.';
+}
+window.eaBuild=eaBuild;
+window.eaMode=m=>{eaM=m;['first','relance','org'].forEach(k=>{const b=document.getElementById('eaB_'+k);if(b)b.className=(k===m?'bp':'bs');});eaBuild();};
+window.eaOpen=id=>{
+  const ev=EVs.find(e=>e.id===id);if(!ev||!canAssign(ev))return;
+  eaId=id;document.getElementById('eaNom').innerHTML=`<b>${hx(ev.nom)}</b> · ${fmtS(ev.date)}`;document.getElementById('eaIntro').value='';
+  const n=evCnt(ev).rep;eaMode(n?'relance':'first');
+  document.getElementById('mEvAnn').classList.add('open');
+};
+window.eaCopy=async()=>{const v=document.getElementById('eaTx').value;try{await navigator.clipboard.writeText(v);showT('Texte copié : collez-le dans Messenger.');}catch(e){const a=document.getElementById('eaTx');a.select();try{document.execCommand('copy');showT('Texte copié.');}catch(x){showT('Copie impossible.');}}};
+window.eaShare=async()=>{const v=document.getElementById('eaTx').value;if(navigator.share){try{await navigator.share({text:v});return;}catch(e){if(e&&e.name==='AbortError')return;}}eaCopy();};
+window.eaStats=eaStats;
 
 // ═══ PREMIÈRE CONNEXION, DEMANDES D'ACCÈS, MOTS DE PASSE CHIFFRÉS ═══
 const stripPw=o=>{const{pwd,pwdH,...r}=o||{};return r;};
@@ -3355,7 +3453,7 @@ function lgVeh(R,ev,k){
   const L=ev.logi||{},cap=L.remorqueCap||6,remOK=L.remorque!==false;
   const remHolder=(R.find(r=>r.rem&&(r.al==='cond'||r.re==='cond'))||{}).id;
   const key=k==='al'?'va':'vr';
-  const bikeLeg=!!(L.modes&&Object.values(L.modes).some(m=>m&&m[k==='al'?'a':'r']==='velo')),suiv=L.suiveuse!==false&&bikeLeg,res=suiv?(remHolder?0:(L.reserve!=null?+L.reserve||0:2)):0;
+  const bikeLeg=R.some(r=>r[k]==='velo'),suiv=!!L.modes&&L.suiveuse!==false&&bikeLeg,res=suiv?(remHolder?0:(L.reserve!=null?+L.reserve||0:2)):0;
   const vs=R.filter(r=>r[k]==='cond').map(r=>({id:r.id,n:r.n,seats:lgOffer(r,k,'pl'),bikes:lgOffer(r,k,'pv')+(remOK&&r.id===remHolder?cap:0),rem:remOK&&r.id===remHolder,own:lgHasBike(r)?1:0,dxn:r.xn||0,ps:[],role:r.role}));
   const ps=R.filter(r=>r[k]==='pass');
   ps.forEach(r=>{const v=vs.find(x=>x.id===r[key]);if(v)v.ps.push(r);});
