@@ -75,6 +75,8 @@ nav::-webkit-scrollbar{display:none;}
 .dash-icon{font-size:28px;line-height:1;}
 .dash-label{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--t);line-height:1.2;}
 .dash-sub{font-size:9px;color:var(--td);margin-top:1px;}
+.dash-btn{min-width:0;}.dash-label,.dash-sub{max-width:100%;overflow-wrap:break-word;}
+@media(max-width:360px){.dash-label{font-size:10px;letter-spacing:.1px;}.dash-btn{padding:10px 4px;}}
 .dash-btn.dash-admin{border-color:rgba(204,102,255,.4);background:rgba(204,102,255,.07);}
 .dash-btn.dash-admin:hover{border-color:var(--P);background:rgba(204,102,255,.15);}
 .dash-btn.dash-sup{border-color:rgba(255,215,0,.4);background:rgba(255,215,0,.07);}
@@ -229,7 +231,7 @@ nav::-webkit-scrollbar{display:none;}
 .tco input:checked+.tcl.cl{border-color:#6ab4ff;background:rgba(106,180,255,.1);color:#6ab4ff;}
 .tch3{grid-template-columns:repeat(3,1fr)!important;}
 @media(max-width:380px){.tch3{grid-template-columns:1fr 1fr;}.tch3 .tco:nth-child(3){grid-column:1/-1;}}
-.fb{display:flex;gap:4px;overflow-x:auto;padding-bottom:3px;margin-bottom:9px;scrollbar-width:none;}.fb::-webkit-scrollbar{display:none;}
+.fb{display:flex;flex-wrap:wrap;gap:4px;padding-bottom:3px;margin-bottom:9px;}.fb::-webkit-scrollbar{display:none;}
 .fc{padding:3px 8px;border-radius:20px;border:1px solid var(--bb);background:transparent;color:var(--td);font-size:10px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s;}
 .fc.active{background:var(--j);color:var(--b);border-color:var(--j);}
 .wb{background:linear-gradient(135deg,var(--bm),var(--bc));border:1px solid var(--bb);border-left:4px solid var(--j);border-radius:var(--ra);padding:9px;margin-bottom:9px;display:flex;align-items:center;gap:8px;}
@@ -303,8 +305,8 @@ nav::-webkit-scrollbar{display:none;}
 .hv{font-size:11px;gap:5px;}
 .hs{font-size:9.5px;margin:1px 0;}
 .hk{font-size:10.5px;margin:2px 0;gap:3px;}
-.hpp{display:flex;gap:3px;margin-top:5px;}
-.hpp button{flex:1 1 auto;padding:5px 2px;font-size:9.5px;font-weight:700;white-space:nowrap;background:transparent;border:1px solid var(--bb);border-radius:6px;color:var(--t);cursor:pointer;}
+.hpp{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px;}
+.hpp button{flex:1 1 auto;min-width:0;padding:5px 2px;font-size:9.5px;font-weight:700;white-space:nowrap;background:transparent;border:1px solid var(--bb);border-radius:6px;color:var(--t);cursor:pointer;}
 .hpp .hmore{flex:0 0 auto;padding:5px 7px;color:var(--j);border-color:var(--j);}
 .hpp .on-o{background:rgba(0,230,118,.18);border-color:var(--V);color:var(--V);}
 .hpp .on-n{background:rgba(255,82,82,.15);border-color:var(--R);color:var(--R);}
@@ -367,7 +369,7 @@ nav::-webkit-scrollbar{display:none;}
 input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
 .binscrire{color:var(--jd);}
 
-.pcount{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px;font-size:11px;color:var(--td);}
+.pcount{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;margin:2px 0 6px;font-size:11px;color:var(--td);}
 .pcount b{color:var(--t);}
 .pcount button{flex:0 0 auto;padding:6px 9px;background:transparent;border:1px solid var(--j);border-radius:7px;color:var(--j);font-weight:700;font-size:11px;cursor:pointer;}
 .hpl{font-size:10px;margin:3px 0 0;}.hpl a{color:var(--j);font-weight:700;cursor:pointer;text-decoration:underline;}
@@ -2290,7 +2292,7 @@ function renderDashboard(){
     ['👥','Membres','Annuaire du club',"sv('membres',9)",'',0],
     ['📊','Stats','Statistiques',"sv('stats',9)",'',0],
     ['👤','Profil','Mes informations',"sv('profil',9)",'',0]];
-  if(isA){b.push(['➕','Créer','Nouvel évènement',"openCreate()",'dash-add',0]);b.push(['⚙️','Administration','Évènements, membres, bar',"sv('admin',7)",'dash-sup',0]);}
+  if(isA){b.push(['➕','Créer','Nouvel évènement',"openCreate()",'dash-add',0]);b.push(['⚙️','Admin','Évènements, membres, bar',"sv('admin',7)",'dash-sup',0]);}
   grid.innerHTML=b.map(([i,l,s,fn,c,n])=>`<div class="dash-btn ${c}" onclick="${fn}">${n>0?`<div class="dash-badge">${n}</div>`:''}<div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
 }
 function renderPlus(){
