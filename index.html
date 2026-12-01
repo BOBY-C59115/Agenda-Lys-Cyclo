@@ -566,12 +566,17 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
   <div id="admHome">
     <div class="admtiles">
       <button class="admtile" onclick="admGo('membres')"><span class="admti">👥</span><span class="admtx"><span class="admtt">Gestion des membres</span><span class="admts" id="admSubM"></span></span><span class="admar">›</span></button>
+      <button class="admtile" onclick="admGo('saison')"><span class="admti">🏆</span><span class="admtx"><span class="admtt">Bilan de saison (AG)</span><span class="admts">Bar, sorties, km, bénévoles à l’honneur</span></span><span class="admar">›</span></button>
       <button class="admtile" onclick="admGo('bilan')"><span class="admti">📈</span><span class="admtx"><span class="admtt">Bilan et intérêt de l’appli</span><span class="admts" id="admSubS">Chiffres clés, présence, sorties spéciales</span></span><span class="admar">›</span></button>
       <button class="admtile" onclick="admGo('avis')"><span class="admti">💡</span><span class="admtx"><span class="admtt">Avis et amélioration</span><span class="admts" id="admSubA"></span></span><span class="admar">›</span></button>
       <button class="admtile" onclick="admGo('bar')"><span class="admti">🍺</span><span class="admtx"><span class="admtt">Gestion du bar</span><span class="admts" id="admSubB"></span></span><span class="admar">›</span></button>
       <button class="admtile" onclick="admGo('events')"><span class="admti">📅</span><span class="admtx"><span class="admtt">Gestion des évènements</span><span class="admts" id="admSubE"></span></span><span class="admar">›</span></button>
     </div>
     <div class="adang"><div class="ast" style="color:var(--R);">⚠️ Zone Danger</div><div class="imp-note" style="margin-top:0;">Supprime tous les évènements <b>et</b> toutes les inscriptions de bénévoles du bar.</div><button class="bd" style="width:100%;" onclick="confReset()">Réinitialiser évènements et bar</button></div>
+  </div>
+  <div id="admSecT" class="admsec" style="display:none">
+    <div class="admhd"><button class="be" onclick="admGo('home')">← Retour</button><span>🏆 Bilan de saison (AG)</span></div>
+    <div id="ssBody"></div>
   </div>
   <div id="admSecS" class="admsec" style="display:none">
     <div class="admhd"><button class="be" onclick="admGo('home')">← Retour</button><span>📈 Bilan et intérêt de l’appli</span></div>
@@ -1127,7 +1132,7 @@ function setAv(el,m){if(!el||!m)return;el.innerHTML='';if(m.photo){const img=doc
 // ═══ NAVIGATION ═══
 const NAVI={accueil:0,agenda:1,sorties:1,bar:3,membres:9,stats:9,profil:9,plus:9,admin:7};
 let spE=[],spEvId=null,spWho=null,spP=[],spRId=null;
-let lgReady=false,lgTypeCur='libre',lgModesCur={},AVs=[],avCur='accueil',avFlt='tous',dupG=[],dupIgn=new Set(),DEMs=[],demToast=false,memSort='nom',memFlt='tous',fc={},wizId=null,deepId=(()=>{try{const m=String(location.hash).match(/^#evt=(.+)$/);return m?decodeURIComponent(m[1]):null;}catch(e){return null;}})(),deepTry=0;
+let ssY='cur',lgReady=false,lgTypeCur='libre',lgModesCur={},AVs=[],avCur='accueil',avFlt='tous',dupG=[],dupIgn=new Set(),DEMs=[],demToast=false,memSort='nom',memFlt='tous',fc={},wizId=null,deepId=(()=>{try{const m=String(location.hash).match(/^#evt=(.+)$/);return m?decodeURIComponent(m[1]):null;}catch(e){return null;}})(),deepTry=0;
 let aeType='tous',aeSel=new Set(),agMode='home',mcY=0,mcM=0,homeFilt='tous',agType='tous',agSub='tous',agFocus=null,agH=56;
 window.sv=(name,idx0)=>{if(name==='sorties')name='agenda';avCur=name;const idx=NAVI[name]??idx0;
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
@@ -2005,7 +2010,7 @@ const admNorm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCa
 const admEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.admGo=s=>{
   if(!isAdm()){showT('Accès refusé.');return;}
-  const map={home:'admHome',bilan:'admSecS',avis:'admSecA',membres:'admSecM',events:'admSecE',bar:'admSecB'};
+  const map={home:'admHome',saison:'admSecT',bilan:'admSecS',avis:'admSecA',membres:'admSecM',events:'admSecE',bar:'admSecB'};
   Object.values(map).forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
   document.getElementById(map[s]||'admHome').style.display='';
   admAfter();demRender();
@@ -2060,7 +2065,7 @@ function admTiles(){
   const dec=EVs.filter(e=>e.barMode==='decider'&&(e.date||'')>=td&&e.type!=='club').length;
   if(dec){const el=document.getElementById('admSubB');if(el){el.textContent+=` · ❓ ${dec} évènement${dec>1?'s':''} : bar à décider`;el.className='admts warn';}}
 }
-function admAfter(){if(!isAdm())return;admTiles();avRender();bilRender();admRenderBar();admFilterMem();admRenderCfg();}
+function admAfter(){if(!isAdm())return;admTiles();avRender();bilRender();ssRender();admRenderBar();admFilterMem();admRenderCfg();}
 
 // ═══ MULTI-DISCIPLINES : formulaire ═══
 function buildFml(){
@@ -2798,7 +2803,7 @@ function bilKpi(){
 }
 function bilText(){
   const k=bilKpi(),D=bilData();
-  const L=[`📈 Bilan Agenda Lys-Cyclo au ${fmtS(D.today)}`,`• ${k.act} adhérents actifs sur ${k.mem} (${pctS(k.act,k.mem)})`,`• ${k.evN} évènements, ${k.ins} inscriptions${k.acc?` + ${k.acc} accompagnants`:''}`,`• ${k.spec} sortie(s) spéciale(s) gérée(s) : ${k.repas} repas réservés${k.due?`, ${rsE(k.due)} suivis (${rsE(k.paid)} encaissés)`:''}`,`• ${k.barV} créneaux de bar pourvus ; ${D.emptyDays.length} jour(s) de bar sans bénévole parmi les ${D.st.days.length} prochains`];
+  const L=[`📈 Bilan Agenda Lys-Cyclo au ${fmtS(D.today)}`,`• ${k.act} adhérents actifs sur ${k.mem} (${pctS(k.act,k.mem)})`,`• ${k.evN} évènements, ${k.ins} inscriptions${k.acc?` + ${k.acc} accompagnants`:''}`,`• ${k.spec} sortie(s) spéciale(s) gérée(s) : ${k.repas} repas réservés${k.due?`, ${rsE(k.due)} suivis (${rsE(k.paid)} encaissés)`:''}`,`• ${k.barV} créneaux de bar pourvus ; ${D.emptyDays.length} jour(s) de bar à pourvoir parmi les ${D.st.days.length} prochains`];
   ['VTT','Route'].forEach(d=>{const a=D.att[d];if(a.rate!==null)L.push(`• Présence moyenne ${d} : ${a.avg.toFixed(1).replace('.',',')} par sortie club (${pctS(a.avg,a.den)} des ${a.den} ${d} référencés)`);});
   if(k.happy!==null)L.push(`• Satisfaction : ${k.happy} % de retours 😀 (${k.micN} avis)`);
   return L.join('\n');
@@ -2813,7 +2818,7 @@ function bilRender(){
   let h=`<div class="imp-note" style="margin-top:0;">Tout est calculé automatiquement à partir des données de l’appli. Pour convaincre : montrez ces chiffres, puis comparez avec la gestion d’avant (messages dispersés, tableurs, relances).</div>
   <div style="${T}">🎯 Chiffres clés</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${kp(k.act+'/'+k.mem,'adhérents actifs ('+pctS(k.act,k.mem)+')')}${kp(k.ins,'inscriptions enregistrées')}${kp(k.spec,'sorties spéciales gérées')}${kp(k.repas,'repas réservés')}${kp(k.barV,'créneaux bar pourvus')}${k.due?kp(rsE(k.paid)+' / '+rsE(k.due),'paiements suivis',120):''}${k.happy!==null?kp(k.happy+' %','retours 😀 ('+k.micN+' avis)'):''}</div>`;
   // bar
-  h+=`<div style="${T}">🍺 Bar : prochains jours</div><div class="sprow">${D.st.days.length} prochains jours de bar : ✅ ${D.st.full} complets · 🟡 ${D.st.half} à demi · 🔴 <b>${D.emptyDays.length}</b> sans bénévole · ⛔ ${D.st.closed} fermés${D.emptyDays.length?`<div class="hint" style="margin-top:3px;">Sans bénévole : ${D.emptyDays.slice(0,10).map(d=>fmtS(d)).join(', ')}${D.emptyDays.length>10?'…':''}</div>`:''}</div>`;
+  h+=`<div style="${T}">🍺 Bar : prochains jours</div><div class="sprow">${D.st.days.length} prochains jours de bar : ✅ ${D.st.full} complets · 🟡 ${D.st.half} à demi · 🟡 <b>${D.emptyDays.length}</b> à pourvoir · ⛔ ${D.st.closed} fermés${D.emptyDays.length?`<div class="hint" style="margin-top:3px;">À pourvoir : ${D.emptyDays.slice(0,10).map(d=>fmtS(d)).join(', ')}${D.emptyDays.length>10?'…':''}</div>`:''}</div>`;
   // présence
   h+=`<div style="${T}">🚴 Présence des sportifs référencés</div>`;
   ['VTT','Route'].forEach(d=>{const a=D.att[d];h+=`<div class="sprow"><b>${DISC[d].i} ${d}</b> · ${a.den} membre${a.den>1?'s':''} référencé${a.den>1?'s':''}<div style="font-size:12px;margin-top:3px;">Présence moyenne par sortie club : <b>${a.rate===null?'– (pas encore de sortie passée avec réponses)':a.avg.toFixed(1).replace('.',',')+' ('+pctS(a.avg,a.den)+')'}</b><br>Ont participé à au moins une sortie : <b>${a.eng}</b> / ${a.den} (${pctS(a.eng,a.den)})</div></div>`;});
@@ -2977,6 +2982,110 @@ window.eaOpen=id=>{
 window.eaCopy=async()=>{const v=document.getElementById('eaTx').value;try{await navigator.clipboard.writeText(v);showT('Texte copié : collez-le dans Messenger.');}catch(e){const a=document.getElementById('eaTx');a.select();try{document.execCommand('copy');showT('Texte copié.');}catch(x){showT('Copie impossible.');}}};
 window.eaShare=async()=>{const v=document.getElementById('eaTx').value;if(navigator.share){try{await navigator.share({text:v});return;}catch(e){if(e&&e.name==='AbortError')return;}}eaCopy();};
 window.eaStats=eaStats;
+
+// ═══ BILAN DE SAISON (AG) : réservé aux admins et superviseurs ═══
+const ssLS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}};
+const ssName=id=>{const m=MEs.find(x=>x.id===id);return m?((m.prenom||'')+' '+(m.nom||'')).trim():'?';};
+function ssYears(){const ys=new Set([new Date().getFullYear()]);EVs.forEach(e=>{if(e.date)ys.add(+e.date.slice(0,4));});Object.keys(BAs||{}).forEach(d=>ys.add(+d.slice(0,4)));return[...ys].filter(y=>y>2000).sort();}
+function ssData(){
+  const today=isoL(new Date()),cy=String(new Date().getFullYear()),y=ssY==='cur'?cy:ssY;
+  const a0=y==='all'?'2000-01-01':y+'-01-01',b=y==='all'||y+'-12-31'>today?today:y+'-12-31';
+  const barKeys=Object.keys(BAs||{}).filter(d=>(BAs[d].b1||BAs[d].b2)).sort();
+  const manual=ssLS('lc_ss_from');
+  let from=manual&&/^\d{4}-\d{2}-\d{2}$/.test(manual)?manual:(barKeys[0]&&barKeys[0]>=a0?barKeys[0]:a0);
+  if(from<a0)from=a0;
+  // bar
+  const bar={days:0,open:0,closed:0,tocover:0,full:0,half:0},cnt={},first={};
+  barKeys.forEach(d=>{[BAs[d].b1,BAs[d].b2].filter(Boolean).forEach(id=>{if(!first[id]||d<first[id])first[id]=d;});});
+  const D=new Set();for(let d=new Date(from+'T12:00:00');isoL(d)<=b;d.setDate(d.getDate()+1)){const x=isoL(d);if(isBarDay(x))D.add(x);}
+  barKeys.forEach(d=>{if(d>=from&&d<=b)D.add(d);});
+  D.forEach(x=>{bar.days++;const bd=BAs[x]||{},n=(bd.b1?1:0)+(bd.b2?1:0);
+    if(BSs[x]===false){bar.closed++;return;}
+    if(n===0){bar.tocover++;return;}
+    bar.open++;if(n===2)bar.full++;else bar.half++;
+    [bd.b1,bd.b2].filter(Boolean).forEach(id=>cnt[id]=(cnt[id]||0)+1);});
+  const bench={};
+  const evs=EVs.filter(e=>e.date&&e.date>=from&&e.date<=b&&(!e.virtual||Object.keys(e.participations||{}).length));
+  evs.forEach(e=>Object.entries(e.participations||{}).forEach(([id,v])=>{if(v==='benev')bench[id]=(bench[id]||0)+1;}));
+  const sp=evs.filter(e=>e.type==='sportif');
+  const byDisc={};DORD.forEach(d=>{const L=sp.filter(e=>(e.disciplines||[]).includes(d));byDisc[d]={n:L.length,ins:L.reduce((s,e)=>s+(evByDisc(e)[d]||0),0)};});
+  const grp={};
+  evs.forEach(e=>{const k=e.type==='sportif'?(e.categorie||'Sortie sportive'):e.type==='festif'?'Évènement festif':'Vie du club';const g=grp[k]||(grp[k]={n:0,ins:0,max:0});const i=nIns(e);g.n++;g.ins+=i;g.max=Math.max(g.max,i);});
+  // km
+  const km={},kmDisc={},unk={n:0};let kmTot=0;
+  sp.forEach(e=>Object.entries(e.participations||{}).forEach(([id,v])=>{if(v!=='oui')return;
+    const m=MEs.find(x=>x.id===id);if(!m)return;
+    const c=e.choix&&e.choix[id];let d=c&&DISC[c.d]?c.d:((e.disciplines||[]).length===1?e.disciplines[0]:'');
+    if(!d)d=discList(m.disc).find(x=>(e.disciplines||[]).includes(x))||'';
+    const k=kmOf(e,id)||0;if(!d||!k){unk.n++;return;}
+    (km[id]=km[id]||{})[d]=((km[id]||{})[d]||0)+k;kmDisc[d]=(kmDisc[d]||0)+k;kmTot+=k;}));
+  // mensuel, fidélité
+  const mon={},fid={0:0,1:0,2:0,3:0},part={};
+  sp.forEach(e=>{const mk=e.date.slice(0,7);const o=mon[mk]||(mon[mk]={n:0,ins:0});o.n++;o.ins+=nIns(e);Object.entries(e.participations||{}).forEach(([id,v])=>{if(v==='oui')part[id]=(part[id]||0)+1;});});
+  MEs.forEach(m=>{const n=part[m.id]||0;fid[n===0?0:n<=2?1:n<=9?2:3]++;});
+  const act=new Set([...Object.keys(part),...Object.keys(cnt),...Object.keys(bench)]);
+  const hon=Object.entries(cnt).map(([id,n])=>({id,n})).sort((x,y)=>y.n-x.n);
+  const newV=Object.keys(cnt).filter(id=>first[id]>=from);
+  return{y,from,b,bar,hon,newV,bench,sp,byDisc,grp,km,kmDisc,kmTot,unk,mon,fid,part,act,evN:evs.length};
+}
+const ssN=(n,d=1)=>String(Math.round(n*Math.pow(10,d))/Math.pow(10,d)).replace('.',',');
+const ssB=(v,m,c)=>`<div style="height:8px;border-radius:4px;background:${c||'var(--j)'};width:${Math.max(3,m?v/m*100:0)}%;margin-top:2px;"></div>`;
+function ssText(S){
+  const L=[`🏆 Bilan de saison — du ${fmtS(S.from)} au ${fmtS(S.b)}`];
+  L.push('',`🍺 BAR`,`• ${S.bar.days} jours de bar : ${S.bar.open} ouverts avec bénévole (${pctS(S.bar.open,S.bar.days)}), ${S.bar.closed} fermés (${pctS(S.bar.closed,S.bar.days)}), ${S.bar.tocover} à pourvoir`,`• ${S.hon.length} bénévoles différents${S.newV.length?` dont ${S.newV.length} nouveaux`:''}`);
+  if(S.hon.length)L.push(`• À l’honneur : ${S.hon.slice(0,5).map(x=>ssName(x.id)+' ('+x.n+')').join(', ')}`);
+  L.push('',`🚴 SORTIES`);DORD.forEach(d=>{const x=S.byDisc[d];if(x.n)L.push(`• ${d} : ${x.n} sortie${x.n>1?'s':''}, ${ssN(x.n?x.ins/x.n:0)} inscrits en moyenne`);});
+  Object.entries(S.grp).forEach(([k,g])=>L.push(`• ${k} : ${g.n} (moyenne ${ssN(g.n?g.ins/g.n:0)} inscrits)`));
+  L.push('',`📏 KILOMÈTRES ESTIMÉS (inscrits × distance annoncée)`);DORD.forEach(d=>{if(S.kmDisc[d])L.push(`• ${d} : ${Math.round(S.kmDisc[d]).toLocaleString('fr-FR')} km`);});
+  L.push(`• Total club : ${Math.round(S.kmTot).toLocaleString('fr-FR')} km`);
+  L.push('',`👥 ${S.act.size} adhérents actifs sur ${MEs.length} (${pctS(S.act.size,MEs.length)})`);
+  return L.join('\n');
+}
+window.ssCopy=async()=>{const t=ssText(ssData());if(navigator.share){try{await navigator.share({text:t});return;}catch(e){if(e&&e.name==='AbortError')return;}}try{await navigator.clipboard.writeText(t);showT('Résumé copié ✅');}catch(e){showT('Copie impossible.');}};
+window.ssXls=async()=>{
+  const S=ssData();
+  const res=[['Indicateur','Valeur'],['Période',fmtS(S.from)+' → '+fmtS(S.b)],['Jours de bar',S.bar.days],['Ouverts avec bénévole',S.bar.open],['Fermés',S.bar.closed],['À pourvoir',S.bar.tocover],['Bénévoles différents',S.hon.length],['Adhérents actifs',S.act.size+' / '+MEs.length],['Km estimés (club)',Math.round(S.kmTot)]];
+  DORD.forEach(d=>res.push(['Km '+d,Math.round(S.kmDisc[d]||0)]));
+  const bar=[['Bénévole','Jours de bar tenus','Évènements en bénévole']];const ids=new Set([...S.hon.map(x=>x.id),...Object.keys(S.bench)]);[...ids].sort((x,y)=>((S.hon.find(h=>h.id===y)||{n:0}).n)-((S.hon.find(h=>h.id===x)||{n:0}).n)).forEach(id=>bar.push([ssName(id),(S.hon.find(h=>h.id===id)||{n:0}).n,S.bench[id]||0]));
+  const sor=[['Discipline','Sorties','Inscrits (total)','Inscrits (moyenne)']];DORD.forEach(d=>{const x=S.byDisc[d];sor.push([d,x.n,x.ins,x.n?Math.round(x.ins/x.n*10)/10:0]);});
+  const typ=[['Type','Évènements','Inscrits (total)','Moyenne','Maximum']];Object.entries(S.grp).forEach(([k,g])=>typ.push([k,g.n,g.ins,Math.round(g.ins/g.n*10)/10,g.max]));
+  const kmm=[['Membre',...DORD,'Total km']];Object.entries(S.km).map(([id,o])=>({id,o,t:Object.values(o).reduce((a,b)=>a+b,0)})).sort((x,y)=>y.t-x.t).forEach(r=>kmm.push([ssName(r.id),...DORD.map(d=>Math.round(r.o[d]||0)),Math.round(r.t)]));
+  const mens=[['Mois','Sorties','Inscrits']];Object.keys(S.mon).sort().forEach(k=>mens.push([k,S.mon[k].n,S.mon[k].ins]));
+  try{await xlDownload([['Résumé',res,[30,26]],['Bar',bar,[28,18,22]],['Sorties',sor,[14,10,16,18]],['Par type',typ,[26,12,16,10,10]],['Km par membre',kmm,[28,10,10,10,10,12]],['Par mois',mens,[12,10,10]]],'Bilan_saison_Lys-Cyclo_'+isoL(new Date())+'.xlsx');}catch(e){showT('Export impossible.');}
+};
+window.ssSet=(k,v)=>{if(k==='y'){ssY=v;ssLS('lc_ss_from',null);}else if(k==='from')ssLS('lc_ss_from',v||null);ssRender();};
+function ssRender(){
+  try{
+  const B=document.getElementById('ssBody');if(!B||!isAdm())return;
+  const S=ssData(),T='font-weight:700;font-size:13px;margin:14px 0 5px;';
+  const kp=(v,l)=>`<div style="flex:1;min-width:92px;border:1px solid var(--bb);border-radius:10px;padding:8px;text-align:center;"><div style="font-size:20px;font-weight:800;color:var(--j);">${v}</div><div class="hint">${l}</div></div>`;
+  const ys=ssYears();
+  let h=`<div class="imp-note" style="margin-top:0;">🔒 Réservé aux administrateurs et superviseurs. L’appli informe pour <b>inciter</b>, sans obliger : ces chiffres servent à remercier et à valoriser.</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;"><select class="fi" style="flex:1;min-width:110px;" onchange="ssSet('y',this.value)"><option value="cur" ${ssY==='cur'?'selected':''}>Année en cours</option>${ys.map(y=>`<option value="${y}" ${ssY===String(y)?'selected':''}>${y}</option>`).join('')}<option value="all" ${ssY==='all'?'selected':''}>Depuis toujours</option></select>
+  <label class="hint" style="display:flex;gap:5px;align-items:center;">à partir du <input class="fi" type="date" value="${S.from}" onchange="ssSet('from',this.value)" style="padding:6px;"></label></div>
+  <div class="hint">Analyse du ${fmtS(S.from)} au ${fmtS(S.b)}. Par défaut, elle démarre au premier créneau de bar saisi dans l’appli.</div>`;
+  // BAR
+  const bd=S.bar,mx=S.hon[0]?S.hon[0].n:0;
+  h+=`<div style="${T}">🍺 Bar : merci aux bénévoles !</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${kp(bd.open+'/'+bd.days,'jours de bar ouverts avec bénévole')}${kp(pctS(bd.open,bd.days),'taux d’ouverture')}${kp(bd.closed,'jours fermés ('+pctS(bd.closed,bd.days)+')')}${kp(S.hon.length,'bénévoles différents')}</div>
+  <div class="sprow">🟢 ${bd.full} jours à 2 bénévoles · 🟡 ${bd.half} jour${bd.half>1?'s':''} à 1 bénévole · ⚪ ${bd.tocover} à pourvoir${S.newV.length?`<br>🌟 <b>${S.newV.length}</b> nouveau${S.newV.length>1?'x':''} bénévole${S.newV.length>1?'s':''} sur la période : ${S.newV.slice(0,8).map(id=>hx(ssName(id))).join(', ')}`:''}<div class="hint" style="margin-top:3px;">Dès qu’un bénévole est présent, le bar est ouvert : c’est une réussite.</div></div>
+  <div class="sprow"><b>🏅 À l’honneur : le plus de jours au bar</b>${S.hon.length?S.hon.slice(0,10).map((x,i)=>`<div style="margin:5px 0;font-size:12px;">${['🥇','🥈','🥉'][i]||'🎖️'} <b>${hx(ssName(x.id))}</b> · ${x.n} jour${x.n>1?'s':''}${ssB(x.n,mx)}</div>`).join(''):'<div class="hint">Aucun créneau de bar sur la période.</div>'}${Object.keys(S.bench).length?`<div class="hint" style="margin-top:4px;">🤝 Bénévoles sur évènements : ${Object.entries(S.bench).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([id,n])=>hx(ssName(id))+' ('+n+')').join(', ')}</div>`:''}</div>`;
+  // SORTIES
+  const mxn=Math.max(1,...DORD.map(d=>S.byDisc[d].n));
+  h+=`<div style="${T}">🚴 Sorties</div><div class="sprow">${DORD.map(d=>{const x=S.byDisc[d];return`<div style="margin:5px 0;font-size:12px;">${DISC[d].i} <b>${d}</b> : ${x.n} sortie${x.n>1?'s':''}${x.n?` · ${ssN(x.ins/x.n)} inscrits en moyenne`:''}${ssB(x.n,mxn)}</div>`;}).join('')}<div class="hint">Sorties passées de la période (club et spéciales). Les sorties club automatiques ne comptent que si au moins une réponse a été donnée.</div></div>
+  <div class="sprow"><b>Inscrits moyens par type</b>${Object.entries(S.grp).sort((a,b)=>b[1].ins/b[1].n-a[1].ins/a[1].n).map(([k,g])=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;border-top:1px solid #e1ecf4;padding:4px 0;"><span>${hx(k)} <span class="hint">(${g.n})</span></span><b>${ssN(g.ins/g.n)}</b><span class="hint">max ${g.max}</span></div>`).join('')||'<div class="hint">Aucun évènement.</div>'}</div>`;
+  // KM
+  const rk=Object.entries(S.km).map(([id,o])=>({id,o,t:Object.values(o).reduce((a,b)=>a+b,0)})).sort((a,b)=>b.t-a.t);
+  h+=`<div style="${T}">📏 Kilomètres estimés</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${kp(Math.round(S.kmTot).toLocaleString('fr-FR'),'km au total (club)')}${DORD.filter(d=>S.kmDisc[d]).map(d=>kp(Math.round(S.kmDisc[d]).toLocaleString('fr-FR'),DISC[d].i+' '+d)).join('')}</div>
+  <div class="sprow"><b>Par membre</b> <span class="hint">(top 15, liste complète dans l’Excel)</span>${rk.slice(0,15).map(r=>`<div style="display:flex;justify-content:space-between;gap:6px;font-size:11px;border-top:1px solid #e1ecf4;padding:4px 0;"><span>${hx(ssName(r.id))}</span><span class="hint">${DORD.filter(d=>r.o[d]).map(d=>DISC[d].i+Math.round(r.o[d])).join(' ')}</span><b>${Math.round(r.t)} km</b></div>`).join('')||'<div class="hint">Pas encore de kilométrage.</div>'}<div class="hint" style="margin-top:4px;">Estimation : distance annoncée de la sortie × inscriptions « je participe ». Ce n’est pas un suivi réel.${S.unk.n?` ${S.unk.n} participation${S.unk.n>1?'s':''} sans distance connue ne sont pas comptées.`:''}</div></div>`;
+  // FREQUENTATION
+  const ms=Object.keys(S.mon).sort(),mxm=Math.max(1,...ms.map(k=>S.mon[k].ins));
+  h+=`<div style="${T}">📈 Fréquentation</div><div class="sprow"><b>Inscrits aux sorties, par mois</b>${ms.length?ms.map(k=>`<div style="font-size:11px;margin:4px 0;">${k} · ${S.mon[k].n} sortie${S.mon[k].n>1?'s':''} · <b>${S.mon[k].ins}</b> inscrits${ssB(S.mon[k].ins,mxm)}</div>`).join(''):'<div class="hint">Aucune sortie sur la période.</div>'}</div>
+  <div class="sprow"><b>Fidélité des adhérents</b> <span class="hint">(effectifs seulement, aucun nom)</span><div style="font-size:12px;margin-top:3px;">🌱 1 à 2 sorties : <b>${S.fid[1]}</b> · 🌿 3 à 9 : <b>${S.fid[2]}</b> · 🌳 10 et plus : <b>${S.fid[3]}</b> · ⚪ pas encore venus : ${S.fid[0]}</div><div class="hint">Adhérents actifs (sortie, bar ou bénévolat) : <b>${S.act.size}</b> sur ${MEs.length} (${pctS(S.act.size,MEs.length)}).</div></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;"><button class="bp" onclick="ssCopy()">📣 Copier le résumé pour l’AG</button><button class="be" onclick="ssXls()">📊 Exporter en Excel</button></div>`;
+  B.innerHTML=h;
+  }catch(e){console.error(e);}
+}
+window.ssRender=ssRender;window.ssData=ssData;window.ssText=ssText;
 
 // ═══ PREMIÈRE CONNEXION, DEMANDES D'ACCÈS, MOTS DE PASSE CHIFFRÉS ═══
 const stripPw=o=>{const{pwd,pwdH,...r}=o||{};return r;};
