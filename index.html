@@ -2252,8 +2252,9 @@ function renderHomeBar(T,E){
     let act='';
     if(CU&&alr)act=`<button class="bd" onclick="selfUnregB('${ds}')">Me désinscrire</button>`;
     else if(CU&&!full)act=`<button class="binscrire" onclick="selfRegB('${ds}')">🍺 ${ids.length?'Je viens aider':'Je m’inscris au bar'}</button>`;
-    if(ids.length)return`<div class="hbar ok"><div>${D} — À votre retour, vous serez accueilli${ids.length>1?'s':''} par : <b>${ids.map(i=>hx(fullName(i))).join('</b> &amp; <b>')}</b>${ids.length<2?' <span class="hneed">(1 bénévole de plus bienvenu)</span>':''}</div>${act?`<div class="hba">${act}</div>`:''}</div>`;
-    return`<div class="hbar wa"><div>${D} — ⚠️ <b>Toujours pas de bénévole !</b> Il faut quelqu’un au bar.</div>${act?`<div class="hba">${act}</div>`:''}</div>`;
+    const go=(ds===T&&CU&&ids.length)?(alr?`<button class="binscrire" onclick="openBarApp('${ds}')">🍺 Vous tenez le bar aujourd’hui : ouvrir</button>`:`<button class="bd" onclick="openBarApp('${ds}')">🍻 Commander au bar</button>`):'';
+    if(ids.length)return`<div class="hbar ok"><div>${D} — À votre retour, vous serez accueilli${ids.length>1?'s':''} par : <b>${ids.map(i=>hx(fullName(i))).join('</b> &amp; <b>')}</b>${ids.length<2?' <span class="hneed">(1 bénévole de plus bienvenu)</span>':''}</div>${(act||go)?`<div class="hba">${act}${go}</div>`:''}</div>`;
+    return`<div class="hbar wa"><div>${D} — 🙋 <b>Le bar attend son bénévole : vous pouvez nous aider !</b></div>${act?`<div class="hba">${act}</div>`:''}</div>`;
   }).join('');
 }
 function renderHome(){
