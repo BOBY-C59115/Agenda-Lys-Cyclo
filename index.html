@@ -1428,7 +1428,7 @@ function evCard(ev){
     const pp=DORD.filter(d=>cn[d]).map(d=>`${DISC[d].i} ${d} <b>${cn[d]}</b>`);if(sc)pp.push(`sans choix <b>${sc}</b>`);
     dcH=`<div class="dcnt">${pp.join(' · ')}${canMgEv()&&anyE?` · 💶 ≈ ${eur(est)} (tarifs adultes)`:''}</div>`;
   }
-  return`<div class="card" id="c-${ev.id}">${imgH}<div class="ch"><div class="etitle">${ev.nom}</div><div class="bdgs">${bdgsFor(ev)}</div></div>${spcBan(ev)}${tH}${fmH}<div class="emeta"><span class="mi">📅 ${fmtS(ev.date)}</span><span class="mi">🕐 ${hasDeps(ev)&&/^\d/.test(ev.heure||'')?'dès ':''}${ev.heure}${ev.heureFin?' – '+ev.heureFin:''}</span><span class="mi">📍 ${ev.lieu}</span>${ev.km&&!fmH?`<span class="mi">📏 ${ev.km} km</span>`:''}${ev.categorie?`<span class="mi">📂 ${ev.categorie}</span>`:''}${orgH}${rdvMi(ev)}${trMi(ev)}</div>${linksH}<div class="ecreat">${ev.auto&&!ev.autoMod?'🔁 Sortie club automatique (dimanches et jours fériés)':`📝 Créé le ${fmtS(ev.createdAt)} par <b>${crN}</b>`}</div>${ev.desc?`<div style="font-size:10px;color:var(--td);margin-bottom:6px;line-height:1.4;">${ev.desc}</div>`:''}<div class="pcount"><span>✅ <b>${tot}</b> participant${tot>1?'s':''}${accTot(ev)?` <span style="color:var(--td)">+ ${accTot(ev)} accompagnant${accTot(ev)>1?'s':''}</span>`:''}${non?` · ❌ ${non} absent${non>1?'s':''}`:''}</span><button onclick="showPart('${ev.id}')">👥 Voir les participants</button><button onclick="shareEv('${ev.id}')" aria-label="Partager">🔗</button>${(isSpc(ev)&&canAssign(ev))?`<button onclick="eaOpen('${ev.id}')">📣 Communiquer</button><button onclick="bilOpen('${ev.id}')">📊 Bilan</button>`:''}</div>${my==='oui'?`<button class="accb" onclick="accOpen('${ev.id}')">➕ Accompagnants${accOf(ev,CU.id).length?' ('+accOf(ev,CU.id).length+')':''} — conjoint, enfants, amis…</button>`:''}${lgBar(ev)}${spBar(ev)}${rsBar(ev)}<div class="pp"><button class="pb ${my==='oui'?'pbo':''}" onclick="setPart('${ev.id}','oui')">✅<br>Participe</button><button class="pb ${my==='non'?'pbn':''}" onclick="setPart('${ev.id}','non')">❌<br>Absent</button><button class="pb ${my==='nsp'?'pbk':''}" onclick="setPart('${ev.id}','nsp')">🤔<br>Ne sait pas</button><button class="pb ${my==='benev'?'pbb':''}" onclick="setPart('${ev.id}','benev')">🤝<br>Bénévole</button></div>${myDiscH}${dcH}${insc}${barH(ev)}${admH}</div>`;
+  return`<div class="card" id="c-${ev.id}">${imgH}<div class="ch"><div class="etitle">${ev.nom}</div><div class="bdgs">${bdgsFor(ev)}</div></div>${spcBan(ev)}${tH}${fmH}<div class="emeta"><span class="mi">📅 ${fmtS(ev.date)}</span><span class="mi">🕐 ${hasDeps(ev)&&/^\d/.test(ev.heure||'')?'dès ':''}${ev.heure}${ev.heureFin?' – '+ev.heureFin:''}</span><span class="mi">📍 ${ev.lieu}</span>${ev.km&&!fmH?`<span class="mi">📏 ${ev.km} km</span>`:''}${ev.categorie?`<span class="mi">📂 ${ev.categorie}</span>`:''}${orgH}${rdvMi(ev)}${trMi(ev)}</div>${linksH}<div class="ecreat">${ev.auto&&!ev.autoMod?'🔁 Sortie club automatique (dimanches et jours fériés)':`📝 Créé le ${fmtS(ev.createdAt)} par <b>${crN}</b>`}</div>${ev.desc?`<div style="font-size:10px;color:var(--td);margin-bottom:6px;line-height:1.4;">${ev.desc}</div>`:''}<div class="pcount"><span>✅ <b>${tot}</b> participant${tot>1?'s':''}${accTot(ev)?` <span style="color:var(--td)">+ ${accTot(ev)} accompagnant${accTot(ev)>1?'s':''}</span>`:''}${non?` · ❌ ${non} absent${non>1?'s':''}`:''}</span><button onclick="showPart('${ev.id}')">👥 Voir les participants</button><button onclick="shareEv('${ev.id}')" aria-label="Partager">🔗</button>${(isSpc(ev)&&canAssign(ev))?`<button onclick="eaOpen('${ev.id}')">📣 Communiquer</button><button onclick="bilOpen('${ev.id}')">📊 Bilan</button>`:''}${isAdm()?`<button onclick="openCom('${ev.date}','${ev.id}')">📸 Post réseaux</button>`:''}</div>${my==='oui'?`<button class="accb" onclick="accOpen('${ev.id}')">➕ Accompagnants${accOf(ev,CU.id).length?' ('+accOf(ev,CU.id).length+')':''} — conjoint, enfants, amis…</button>`:''}${lgBar(ev)}${spBar(ev)}${rsBar(ev)}<div class="pp"><button class="pb ${my==='oui'?'pbo':''}" onclick="setPart('${ev.id}','oui')">✅<br>Participe</button><button class="pb ${my==='non'?'pbn':''}" onclick="setPart('${ev.id}','non')">❌<br>Absent</button><button class="pb ${my==='nsp'?'pbk':''}" onclick="setPart('${ev.id}','nsp')">🤔<br>Ne sait pas</button><button class="pb ${my==='benev'?'pbb':''}" onclick="setPart('${ev.id}','benev')">🤝<br>Bénévole</button></div>${myDiscH}${dcH}${insc}${barH(ev)}${admH}</div>`;
 }
 window.setPart=async(evId,s)=>{
   if(!CU){showT('Connectez-vous !');return;}
@@ -2296,8 +2296,9 @@ function renderDashboard(){
     ['🍺','Bar',isA?'Gérer le bar':'M’inscrire',"sv('bar',3)",'',isA?barAlerts:0],
     ['👥','Membres','Annuaire du club',"sv('membres',9)",'',0],
     ['📊','Stats','Statistiques',"sv('stats',9)",'',0],
+    ['🍻','Boissons','Commander au bar',"openBarApp()",'',0],
     ['👤','Profil','Mes informations',"sv('profil',9)",'',0]];
-  if(isA){b.push(['➕','Créer','Nouvel évènement',"openCreate()",'dash-add',0]);b.push(['⚙️','Admin','Évènements, membres, bar',"sv('admin',7)",'dash-sup',0]);}
+  if(isA){b.push(['📣','Com','Posts réseaux',"openCom()",'dash-sup',0]);b.push(['➕','Créer','Nouvel évènement',"openCreate()",'dash-add',0]);b.push(['⚙️','Admin','Évènements, membres, bar',"sv('admin',7)",'dash-sup',0]);}
   grid.innerHTML=b.map(([i,l,s,fn,c,n])=>`<div class="dash-btn ${c}" onclick="${fn}">${n>0?`<div class="dash-badge">${n}</div>`:''}<div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
 }
 function renderPlus(){
@@ -3086,6 +3087,22 @@ function ssRender(){
   }catch(e){console.error(e);}
 }
 window.ssRender=ssRender;window.ssData=ssData;window.ssText=ssText;
+
+// ═══ LIENS VERS LES AUTRES APPLIS DU CLUB (Lys Com, Boissons) ═══
+const COM_URL='https://boby-c59115.github.io/LYS-COM/',BAR_URL='https://boby-c59115.github.io/Bar-Lys-Cyclo/';
+function openCom(d,id){
+  if(!isAdm())return;
+  let u=COM_URL;if(d)u+='#date='+encodeURIComponent(d)+(id?'&evt='+encodeURIComponent(id):'');
+  window.open(u,'_blank','noopener');
+}
+function openBarApp(d,vue){
+  if(!CU)return;
+  // même site web : on passe la session pour éviter une seconde connexion (l'appli Boissons la vérifie auprès de la liste des membres)
+  try{localStorage.setItem('barlc_user',JSON.stringify({login:CU.login||CU.id,nom:((CU.prenom||'')+' '+(CU.nom||'')).trim()||CU.pseudo||CU.id,role:CU.role==='participant'?'membre':CU.role}));}catch(e){}
+  let u=BAR_URL;if(d)u+='#jour='+encodeURIComponent(d)+(vue?'&vue='+vue:'');
+  window.open(u,'_blank','noopener');
+}
+window.openCom=openCom;window.openBarApp=openBarApp;
 
 // ═══ PREMIÈRE CONNEXION, DEMANDES D'ACCÈS, MOTS DE PASSE CHIFFRÉS ═══
 const stripPw=o=>{const{pwd,pwdH,...r}=o||{};return r;};
