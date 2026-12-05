@@ -452,6 +452,7 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
 .s2o{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;margin:3px 0;}
 .s2sel{width:auto;min-width:64px;padding:4px 6px;}
 .s2l{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(128,150,170,.2);}
+.s2pay{font-size:11px;white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -683,7 +684,8 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
         <label class="spco"><input type="radio" name="evSpc" value="2" onchange="spcMode()"><span><b>⭐ Sortie spéciale</b><br><small>Voiture, remorque, repas, hébergement : <b>vous cochez les options</b>, les membres s’inscrivent en un seul écran.</small></span></label>
         </div>
       <div id="evS2F" class="s2box" style="display:none">
-        <div class="fl">1️⃣ Transport proposé, par discipline</div>
+        <div class="fl">⚡ Modèle rapide</div><div class="frow" style="gap:6px;flex-wrap:wrap;"><button type="button" class="be" onclick="s2Preset('gite')">🏠 Week-end gîte</button><button type="button" class="be" onclick="s2Preset('brevet')">🚗 Brevet A/R voiture</button><button type="button" class="be" onclick="s2Preset('velo')">🚴 Sortie à vélo</button></div>
+        <div class="fl" style="margin-top:8px;">1️⃣ Transport proposé, par discipline</div>
         <div class="hint">Cochez d’abord la ou les disciplines (VTT, Route…) plus haut. Ensuite, pour chacune, les transports possibles.</div>
         <div id="evS2T"></div>
         <label class="admchk"><input type="checkbox" id="evS2Rem"> 🚛 Remorque à vélos du club disponible</label>
@@ -4244,9 +4246,15 @@ function s2Render(){
   const ds=(ev.disciplines||[]).filter(d=>DISC[d]);
   const dOpts=ds.map(d=>[d,DISC[d].i+' '+d]).concat([['none','🤝 Pas de vélo (bénévole, repas, accompagnant)']]);
   let h='';
-  h+=`<div class="wst"><h4>1️⃣ Ma discipline</h4>${rad('d',dOpts,c.d)}</div>`;
+  if(ds.length===1&&!c.d&&c.st!=='benev')c.d=ds[0];
+  if(c.st==='benev'&&!c.d)c.d='none';
+  if(ds.length===1)h+=`<div class="wst"><h4>${c.d==='none'?'🤝 Sans vélo':DISC[ds[0]].i+' '+hx(ds[0])}</h4><button type="button" class="alt" onclick="s2S('d','${c.d==='none'?ds[0]:'none'}')">${c.d==='none'?'Finalement je roule en '+hx(ds[0]):'Je ne roule pas (bénévole, repas, accompagnant)'}</button></div>`;
+  else h+=`<div class="wst"><h4>1️⃣ Ma discipline</h4>${rad('d',dOpts,c.d)}</div>`;
   const al=s2Allowed(ev,c.d),trOpts=al.map(x=>[x,S2_TRL[x]]);if(c.d==='none'||c.st==='benev')trOpts.push(['na',S2_TRL.na]);
-  h+=`<div class="wst"><h4>2️⃣ Mon transport</h4>${rad('tr',trOpts,c.tr)}`;
+  if(trOpts.length===1&&!c.tr)c.tr=trOpts[0][0];
+  if(c.d==='none'&&!c.tr)c.tr='na';
+  if(trOpts.length===1)h+=`<div class="wst"><h4>🚦 Transport</h4><div class="wd">${S2_TRL[trOpts[0][0]]}</div>`;
+  else h+=`<div class="wst"><h4>2️⃣ Mon transport</h4>${rad('tr',trOpts,c.tr)}`;
   const legs=S2_LEG[c.tr]||[];
   if(legs.length){
     h+=`<div class="s2c"><b>🚗 Voiture ${legs.length===2?'(aller et retour)':legs[0]==='al'?'(aller)':'(retour)'}</b>`;
@@ -4364,7 +4372,10 @@ function s2Ban(ev){
   const linked=CU&&x.lk[CU.id],done=CU&&(((ev.s2r||{})[CU.id]&&(mp==='oui'||mp==='benev'))||linked);
   let st=`👥 <b>${x.persons.length}</b> inscrit${x.persons.length>1?'s':''}`;
   if(x.al.cars.length||x.re.cars.length)st+=` · 🚗 places libres : aller <b>${x.al.free}</b> / retour <b>${x.re.free}</b>`;
-  return`<div class="spcban"><div class="spct">⭐ SORTIE SPÉCIALE${when}</div><div>${L.join('<br>')}</div><div style="margin-top:4px;">${st}</div>${CU?(done?`<button class="spcb" onclick="s2Open('${ev.id}','${CU.id}','${mp==='benev'?'benev':'oui'}')">✏️ Modifier mon inscription</button>`:'<div style="margin-top:4px;">👇 <b>Touchez « Je participe »</b> ci-dessous : le formulaire s’ouvre.</div>'):''}<button class="spcb" style="background:#fff;color:#4a3600;" onclick="s2Sum('${ev.id}')">📋 Récapitulatif</button></div>`;
+  let pyH='',rlH='';
+  if(CU&&x.regs.includes(CU.id)){const due=x.persons.filter(p=>p.reg===CU.id).reduce((s,p)=>s+p.cost,0),pd=+((ev.s2pay||{})[CU.id])||0;if(due>0)pyH=`<div style="margin-top:4px;">💶 À régler : <b>${rsE(due)}</b> — ${pd>=due?'payé ✅':'en attente'}</div>`;}
+  if(CU&&canAssign(ev)){const T=s2Stats(ev);if(T.al.length)rlH=`<div class="spwarn" style="margin-top:6px;font-size:11px;">⚠️ ${hx(T.al[0])}${T.al.length>1?' (+'+(T.al.length-1)+')':''} <button class="spcb" onclick="eaOpen('${ev.id}')">⏰ Relance</button></div>`;}
+  return`<div class="spcban"><div class="spct">⭐ SORTIE SPÉCIALE${when}</div><div>${L.join('<br>')}</div><div style="margin-top:4px;">${st}</div>${CU?(done?`<button class="spcb" onclick="s2Open('${ev.id}','${CU.id}','${mp==='benev'?'benev':'oui'}')">✏️ Modifier mon inscription</button>`:'<div style="margin-top:4px;">👇 <b>Touchez « Je participe »</b> ci-dessous : le formulaire s’ouvre.</div>'):''}<button class="spcb" style="background:#fff;color:#4a3600;" onclick="s2Sum('${ev.id}')">📋 Récapitulatif</button><button class="spcb" style="background:#fff;color:#4a3600;" onclick="shareEv('${ev.id}')">🔗 Partager le lien</button>${pyH}${rlH}</div>`;
 }
 const _s2sb=spcBan;spcBan=function(ev){return ev&&ev.s2?s2Ban(ev):_s2sb(ev);};
 const _s2sbut=spcBut;spcBut=function(ev){return ev&&ev.s2?(ev.s2.butoir||null):_s2sbut(ev);};
@@ -4417,8 +4428,8 @@ function s2SumRender(){
   const it=(S.rep&&S.rep.items)||{};
   if(S.rep)h+=blk('🍽️ Repas',S2_RP.filter(([k])=>it[k]).map(([k,ic,lb])=>`<div class="s2l"><span>${ic} ${lb}</span><span><b>${x.repP[k].q}</b> repas · ${x.repP[k].p} pers.${S.rep.cap?' / '+S.rep.cap:''}</span></div>`).join(''));
   const L=s2Lines(ev,x.persons).filter(l=>l.q>0);
-  h+=blk('💶 Coûts',L.length?L.map(l=>`<div class="s2l"><span>${l.l} × ${l.q}</span><span>${rsE(l.q*l.p)}</span></div>`).join('')+`<div class="s2l"><b>Total</b><b>${rsE(x.total)}</b></div>`:'<div class="wd">Aucun coût.</div>');
-  h+=blk('🧑‍🤝‍🧑 Personnes',x.persons.length?x.persons.map(p=>`<div class="s2l"><span>${p.acc?'↳ ':''}<b>${hx(p.name)}</b>${p.guest?' <small>(invité)</small>':''} · ${p.d==='none'?'sans vélo':(DISC[p.d]?DISC[p.d].i+' ':'')+hx(p.d)}${p.nu?' · 🛏️'+p.nu:''}${S2_RP.map(([k,ic])=>(+(p.rp||{})[k]||0)>0?' · '+ic+p.rp[k]:'').join('')}</span><span>${p.cost>0?rsE(p.cost):''}${adm&&!p.acc?` <button class="be" onclick="s2Open('${ev.id}','${p.reg}','${(ev.participations||{})[p.reg]==='benev'?'benev':'oui'}')" aria-label="Modifier">✏️</button><button class="bd" onclick="s2Rm('${p.reg}')" aria-label="Retirer">🗑</button>`:''}</span></div>`).join(''):'<div class="wd">Personne pour le moment.</div>');
+  h+=blk('💶 Coûts',L.length?L.map(l=>`<div class="s2l"><span>${l.l} × ${l.q}</span><span>${rsE(l.q*l.p)}</span></div>`).join('')+`<div class="s2l"><b>Total</b><b>${rsE(x.total)}</b></div>`+(adm?(()=>{const pi=s2PayInfo(ev,x);return`<div class="s2l"><span>Encaissé</span><b>${rsE(pi.paid)}</b></div><div class="s2l"><span>Reste à encaisser</span><b>${rsE(pi.due-pi.paid)}</b></div>`;})():''):'<div class="wd">Aucun coût.</div>');
+  h+=blk('🧑‍🤝‍🧑 Personnes',x.persons.length?x.persons.map(p=>`<div class="s2l"><span>${p.acc?'↳ ':''}<b>${hx(p.name)}</b>${p.guest?' <small>(invité)</small>':''} · ${p.d==='none'?'sans vélo':(DISC[p.d]?DISC[p.d].i+' ':'')+hx(p.d)}${p.nu?' · 🛏️'+p.nu:''}${S2_RP.map(([k,ic])=>(+(p.rp||{})[k]||0)>0?' · '+ic+p.rp[k]:'').join('')}</span><span>${p.cost>0?rsE(p.cost):''}${adm&&!p.acc?` <label class="s2pay"><input type="checkbox" ${(+((ev.s2pay||{})[p.reg])||0)>=x.persons.filter(q=>q.reg===p.reg).reduce((a,q)=>a+q.cost,0)?'checked':''} onchange="s2Pay('${p.reg}',this.checked)"> payé</label> <button class="be" onclick="s2Open('${ev.id}','${p.reg}','${(ev.participations||{})[p.reg]==='benev'?'benev':'oui'}')" aria-label="Modifier">✏️</button><button class="bd" onclick="s2Rm('${p.reg}')" aria-label="Retirer">🗑</button>`:''}</span></div>`).join(''):'<div class="wd">Personne pour le moment.</div>');
   const dbl=Object.keys(R).filter(id=>x.lk[id]);
   if(dbl.length)h+=blk('ℹ️ Doublons évités',`<div class="wd">${dbl.map(id=>hx(getMN(id))+' est compté(e) avec '+hx(getMN(x.lk[id]))).join('<br>')} (une seule fois).</div>`);
   h+=`<button class="bp" onclick="s2Copy()">📋 COPIER LE RÉCAPITULATIF</button>`;
@@ -4471,6 +4482,85 @@ function s2MigAll(){
   });
 }
 const _s2mig=rebuildEVs;rebuildEVs=function(){s2MigAll();_s2mig.apply(this,arguments);};
+
+// ----- modèles de sortie spéciale (création en un geste)
+window.s2Preset=k=>{
+  const g=id=>document.getElementById(id);
+  const P={
+    gite:{tr:['vv','cc'],rem:true,heb:{n:2,p:'',c:''},rep:{pdj:1,dej:1,din:2}},
+    brevet:{tr:['vv','cc'],rem:true,heb:null,rep:null},
+    velo:{tr:['vv'],rem:false,heb:null,rep:{dej:1}}
+  }[k];if(!P)return;
+  if(!s2Discs().length){showT('Cochez d’abord la discipline (VTT, Route…) plus haut.');return;}
+  s2Discs().forEach(d=>{s2f.tr[d]=P.tr.slice();});s2Draw();
+  g('evS2Rem').checked=!!P.rem;
+  g('evS2H').checked=!!P.heb;if(P.heb)g('evS2HN').value=P.heb.n;
+  g('evS2R').checked=!!P.rep;
+  S2_RP.forEach(([x])=>{g('evS2R-'+x).checked=!!(P.rep&&P.rep[x]);if(P.rep&&P.rep[x])g('evS2N-'+x).value=P.rep[x];});
+  s2Tog();showT('Modèle appliqué : ajustez les prix et la date limite.');
+};
+// ----- paiements (une case par inscription, accompagnants inclus)
+window.s2Pay=async(reg,on)=>{
+  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
+  const x=s2Calc(ev),due=x.persons.filter(p=>p.reg===reg).reduce((a,p)=>a+p.cost,0);
+  const pay={...(ev.s2pay||{})};if(on)pay[reg]=due;else delete pay[reg];
+  await evWrite(ev,{s2pay:Object.keys(pay).length?pay:null});
+};
+function s2PayInfo(ev,x){
+  const pay=ev.s2pay||{};let due=0,paid=0;const un=[];
+  x.regs.forEach(id=>{const d=x.persons.filter(p=>p.reg===id).reduce((a,p)=>a+p.cost,0);due+=d;const q=+pay[id]||0;paid+=Math.min(q,d);if(d>0&&q<d)un.push({id,d:d-q});});
+  return{due,paid,un,pay};
+}
+// ----- relance et message organisateurs pour les sorties spéciales
+function s2Stats(ev){
+  const x=s2Calc(ev),P=ev.participations||{},pi=s2PayInfo(ev,x),days=lgDays(ev.s2.butoir);
+  const noResp=MEs.filter(m=>!P[m.id]&&!x.lk[m.id]).length;
+  const al=[];
+  ['al','re'].forEach(k=>{const v=x[k],l=k==='al'?'aller':'retour';
+    if(v.unp.length)al.push(`${v.unp.length} inscription(s) sans voiture au ${l} : ${v.unp.map(u=>getMN(u.id)).join(', ')}`);
+    if(v.seatMiss)al.push(`Il manque ${v.seatMiss} place(s) en voiture au ${l}`);
+    if(v.bikeMiss)al.push(`Il manque ${v.bikeMiss} place(s) vélo au ${l}`);});
+  const S=ev.s2;
+  if(S.heb&&S.heb.cap&&x.hebP>S.heb.cap)al.push('Hébergement : plus de personnes que de couchages');
+  if(days!==null&&days>=0&&days<=7&&noResp)al.push(`Date limite dans ${days} jour(s) : ${noResp} membre(s) sans réponse`);
+  if(pi.un.length&&days!==null&&days<0)al.push(`${pi.un.length} règlement(s) à encaisser`);
+  return{x,pi,days,noResp,al};
+}
+const _eab0=eaBuild;
+eaBuild=function(){
+  const ev=EVs.find(e=>e.id===eaId);if(!(ev&&ev.s2))return _eab0();
+  const S=ev.s2,T=s2Stats(ev),x=T.x,link=eaLink(ev);
+  const dl=S.butoir?fmtS(S.butoir):'';
+  const intro=(document.getElementById('eaIntro').value||'').trim();
+  const head=`${isSpc(ev)?'⭐ ':''}${ev.nom} — ${fmtL(ev.date)}${ev.heure?' à '+ev.heure.replace(':','h'):''}${ev.lieu?' · '+ev.lieu:''}`;
+  let t='';
+  if(eaM==='first'){
+    t=`⭐ SORTIE SPÉCIALE — ${head}\n`;if(intro)t+=`\n${intro}\n`;
+    t+='\n';Object.keys(S.tr||{}).forEach(d=>{t+=`${DISC[d]?DISC[d].i:''} ${d} : ${s2Arr(S.tr[d]).map(k=>S2_TRS[k]).join(' · ')}\n`;});
+    if(S.rem)t+=`🚛 Remorque du club (${+S.rem} vélos)\n`;
+    if(S.heb)t+=`🛏️ Hébergement : ${S.heb.n} nuit(s) × ${eur(S.heb.prix)}${S.heb.desc?' — '+S.heb.desc:''}\n`;
+    const it=(S.rep&&S.rep.items)||{};S2_RP.forEach(([k,ic,lb])=>{if(it[k])t+=`${ic} ${lb}${it[k].n>1?' ×'+it[k].n:''} : ${eur(it[k].prix)}\n`;});
+    t+=`\n${dl?'⏳ Inscription avant le '+dl+'.\n':''}👉 Touchez « Je participe » : ${link}`;
+  }else if(eaM==='relance'){
+    t=`⏰ RELANCE — ${head}\n`;if(intro)t+=`\n${intro}\n`;
+    t+=`\n📊 À ce jour : ${x.persons.length} inscrit(s)\n`;
+    if(T.days!==null)t+=T.days<0?'⏳ Les inscriptions sont closes.\n':T.days===0?'⏳ Dernier jour pour s’inscrire !\n':`⏳ Il reste ${T.days} jour${T.days>1?'s':''} (avant le ${dl}).\n`;
+    [['al','à l’aller'],['re','au retour']].forEach(([k,l])=>{const v=x[k];if(v.seatMiss)t+=`🚗 Il manque ${v.seatMiss} place(s) en voiture ${l} : conducteurs bienvenus !\n`;if(v.bikeMiss)t+=`🚲 Il manque de la place pour ${v.bikeMiss} vélo(s) ${l}.\n`;});
+    if(T.noResp)t+=`🙋 ${T.noResp} membre(s) n’ont pas encore répondu.\n`;
+    t+=`\n👉 Répondez ici (2 minutes) : ${link}`;
+  }else{
+    const pi=T.pi;
+    t=`📊 POINT ORGANISATEURS — ${head}\n(Ne pas diffuser au groupe)\n\nInscrits : ${x.persons.length} · sans réponse : ${T.noResp}\n`;
+    [['al','🚩 Aller'],['re','🏁 Retour']].forEach(([k,l])=>{const v=x[k];if(v.n)t+=`\n${l}\n   Places : ${v.used+v.unN}/${v.seats} · Vélos : ${v.bUsed+v.unB}/${v.bikes}\n`;});
+    if(pi.due){t+=`\n💶 Dû ${rsE(pi.due)} · encaissé ${rsE(pi.paid)} · reste ${rsE(pi.due-pi.paid)}\n`;if(pi.un.length)t+=`   À encaisser : ${pi.un.map(u=>getMN(u.id)+' ('+rsE(u.d)+')').join(', ')}\n`;}
+    t+=T.al.length?`\n⚠️ Alertes\n${T.al.map(a=>'• '+a).join('\n')}\n`:'\n✅ Rien d’urgent.\n';
+    t+=`\n🔗 ${link}`;
+  }
+  document.getElementById('eaTx').value=t;
+  document.getElementById('eaAlerts').innerHTML=T.al.length?`<div class="spwarn" style="font-size:11px;margin-bottom:6px;"><b>À surveiller</b><br>${T.al.map(a=>hx(a)).join('<br>')}</div>`:'<div class="hint" style="margin-bottom:6px;">✅ Rien d’urgent.</div>';
+  document.getElementById('eaHint').textContent=eaM==='org'?'Message privé : contient les noms et les montants. À envoyer aux organisateurs seulement.':'Modifiez le texte librement avant de l’envoyer.';
+};
+window.eaBuild=eaBuild;
 
 window.__s2=true;
 </script>
