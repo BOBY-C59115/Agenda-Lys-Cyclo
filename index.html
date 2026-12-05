@@ -443,6 +443,15 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
 .chip2.g{border-color:var(--V);color:var(--V);}.chip2.o{border-color:var(--O);color:var(--t);}.chip2.r{border-color:var(--R);color:var(--R);}
 .rsl .fi{margin-bottom:5px;}
 #mResaF{z-index:300;}
+
+.s2dr{border:1px solid #cfe0ee;border-radius:10px;padding:6px 8px;margin-bottom:6px;}
+.s2mr{display:grid;grid-template-columns:1fr 70px 80px;gap:6px;align-items:center;margin-bottom:4px;}
+.s2r{display:flex;gap:7px;align-items:flex-start;font-size:12px;margin:4px 0;cursor:pointer;line-height:1.35;}
+.s2c{border:1px dashed var(--j);border-radius:10px;padding:8px;margin-top:8px;background:var(--bm);}
+.s2a{border:1px solid #cfe0ee;border-radius:10px;padding:6px 8px;margin:6px 0;}
+.s2o{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;margin:3px 0;}
+.s2sel{width:auto;min-width:64px;padding:4px 6px;}
+.s2l{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(128,150,170,.2);}
 </style>
 </head>
 <body>
@@ -671,7 +680,33 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
       <div class="fs"><label class="fl">📝 Lien d’inscription en ligne (optionnel)</label><input class="fi" id="evInsc" type="url" placeholder="https://..."></div>
       <div class="fs"><label class="fl">Type de sortie</label>
         <label class="spco"><input type="radio" name="evSpc" value="0" checked onchange="spcMode()"><span><b>🚴 Sortie classique</b><br><small>On part directement à vélo ou en voiture. Pas de réservation particulière.</small></span></label>
-        <label class="spco"><input type="radio" name="evSpc" value="1" onchange="spcMode()"><span><b>⭐ Sortie spéciale</b><br><small>Demande une <b>logistique</b> (covoiturage, remorque) et une <b>réservation</b> : inscription avant une date limite, repas, nuit, ravitos…</small></span></label></div>
+        <label class="spco"><input type="radio" name="evSpc" value="2" onchange="spcMode()"><span><b>⭐ Sortie spéciale</b><br><small>Voiture, remorque, repas, hébergement : <b>vous cochez les options</b>, les membres s’inscrivent en un seul écran.</small></span></label>
+        <label class="spco" id="spcLeg" style="display:none"><input type="radio" name="evSpc" value="1" onchange="spcMode()"><span><b>⭐ Sortie spéciale (ancien modèle)</b><br><small>Uniquement pour modifier une sortie créée avant la mise à jour.</small></span></label></div>
+      <div id="evS2F" class="s2box" style="display:none">
+        <div class="fl">1️⃣ Transport proposé, par discipline</div>
+        <div class="hint">Cochez d’abord la ou les disciplines (VTT, Route…) plus haut. Ensuite, pour chacune, les transports possibles.</div>
+        <div id="evS2T"></div>
+        <label class="admchk"><input type="checkbox" id="evS2Rem"> 🚛 Remorque à vélos du club disponible</label>
+        <div class="fs"><label class="fl">Vélos dans la remorque</label><input class="fi" id="evS2RemC" type="number" min="1" value="6"></div>
+        <div class="fl" style="margin-top:8px;">2️⃣ Hébergement</div>
+        <label class="admchk"><input type="checkbox" id="evS2H" onchange="s2Tog()"> 🛏️ Hébergement proposé</label>
+        <div id="evS2HF" style="display:none">
+          <div class="frow"><div class="fs"><label class="fl">Nombre de nuits</label><input class="fi" id="evS2HN" type="number" min="1" value="1"></div><div class="fs"><label class="fl">Prix par nuit et par personne (€)</label><input class="fi" id="evS2HP" type="number" min="0" step="0.5" placeholder="0"></div></div>
+          <div class="fs"><label class="fl">Nombre de couchages maximum (vide = illimité)</label><input class="fi" id="evS2HC" type="number" min="1"></div>
+          <div class="fs"><label class="fl">Description</label><input class="fi" id="evS2HD" maxlength="200" placeholder="ex : gîte de 12 couchages, draps non fournis"></div>
+        </div>
+        <div class="fl" style="margin-top:8px;">3️⃣ Repas</div>
+        <label class="admchk"><input type="checkbox" id="evS2R" onchange="s2Tog()"> 🍽️ Repas proposés</label>
+        <div id="evS2RF" style="display:none">
+          <div class="hint">Cochez chaque type de repas, avec le nombre de repas de ce type (ex : dîner ×2) et son prix.</div>
+          <div class="s2mr"><label class="admchk"><input type="checkbox" id="evS2R-pdj"> ☕ Petit-déjeuner</label><input class="fi" id="evS2N-pdj" type="number" min="1" value="1" title="Nombre de repas"><input class="fi" id="evS2P-pdj" type="number" min="0" step="0.5" placeholder="€"></div><div class="s2mr"><label class="admchk"><input type="checkbox" id="evS2R-dej"> 🍽️ Déjeuner</label><input class="fi" id="evS2N-dej" type="number" min="1" value="1" title="Nombre de repas"><input class="fi" id="evS2P-dej" type="number" min="0" step="0.5" placeholder="€"></div><div class="s2mr"><label class="admchk"><input type="checkbox" id="evS2R-din"> 🍷 Dîner</label><input class="fi" id="evS2N-din" type="number" min="1" value="1" title="Nombre de repas"><input class="fi" id="evS2P-din" type="number" min="0" step="0.5" placeholder="€"></div>
+          <div class="fs"><label class="fl">Nombre de places maximum par repas (vide = illimité)</label><input class="fi" id="evS2RC" type="number" min="1"></div>
+          <div class="fs"><label class="fl">Description</label><input class="fi" id="evS2RD" maxlength="200" placeholder="ex : repas au restaurant, menu unique"></div>
+        </div>
+        <div class="fs" style="margin-top:8px;"><label class="fl">⏳ Date limite d’inscription</label><input class="fi" id="evS2B" type="date"></div>
+        <div class="hint">Chaque option cochée devient une ligne de coût dans l’inscription des membres.</div>
+      </div>
+      
       <div class="lgbox"><label class="admchk"><input type="checkbox" id="evSp" onchange="spTog()"> 🗓️ Programme détaillé <span class="hint">(ravitos, repas, hébergement, petit-déjeuner…)</span></label>
         <div id="evSpF" style="display:none">
           <div class="fs"><label class="fl">⏳ Date limite d’inscription au programme</label><input class="fi" id="evSpB" type="date"></div>
@@ -1676,6 +1711,7 @@ window.saveEv=async()=>{
   data.spec=null;if(t==='sportif'&&document.getElementById('evSp').checked){spSync();if(spE.length)data.spec={butoir:document.getElementById('evSpB').value||null,etapes:spE.map(e=>({id:e.id,k:e.k,lieu:e.lieu||null,heure:e.heure||null,pa:e.pa,pe:e.pe,cap:e.cap,note:e.note||null}))};}
   data.logi=(t==='sportif'&&document.getElementById('evLg').checked)?{type:lgTypeCur||'libre',modes:lgModesRead(),suiveuse:document.getElementById('evLgSu').checked,reserve:Math.max(0,parseInt(document.getElementById('evLgRs').value)||0),butoir:document.getElementById('evLgB').value||null,repas:document.getElementById('evLgR').checked,repasPrix:parseFloat(document.getElementById('evLgP').value)||null,remorque:document.getElementById('evLgT').checked,remorqueCap:parseInt(document.getElementById('evLgC').value)||6}:null;
   {const nf=id=>parseFloat(document.getElementById(id).value),pl=document.getElementById('evRsP').value.split(',').map(x=>x.trim()).filter(Boolean);data.resa=((t==='festif'||t==='club')&&document.getElementById('evRs').checked)?{butoir:document.getElementById('evRsB2').value||null,tarifAdulte:nf('evRsTA')||0,tarifEnfant:nf('evRsTE')||0,adhGratuit:document.getElementById('evRsG').checked,coutAdulte:nf('evRsCA')||0,coutEnfant:nf('evRsCE')||0,plats:pl.length?pl:['Viande','Poisson'],platEnfant:document.getElementById('evRsPE').value.trim()||'Menu enfant',nbTables:parseInt(document.getElementById('evRsNT').value)||0,tMin:parseInt(document.getElementById('evRsMi').value)||1,tMax:parseInt(document.getElementById('evRsMa').value)||12}:null;}
+  data.s2=(t==='sportif'&&(document.querySelector('input[name="evSpc"]:checked')||{}).value==='2')?s2Read():null;if(data.s2){data.logi=null;data.spec=null;}
   data.barMode=document.querySelector('input[name="evBar"]:checked')?.value||null;data.transport=document.querySelector('input[name="evTr"]:checked')?.value||null;if(!data.transport&&isNoCar(li))data.transport='velo';
   if(t==='festif'){const tf=parseFloat(document.getElementById('evTa').value);if(!isNaN(tf)&&tf>0)data.tarif=tf;}
   if(t==='club'){data.categorie=document.querySelector('input[name="evClubCat"]:checked')?.value||'Autre';}
@@ -2072,7 +2108,7 @@ function buildFml(){
   const c=document.getElementById('evFml');if(!c)return;
   c.innerHTML=DORD.map(d=>`<div class="fml" id="fm-${d}" style="display:none"><div class="fmt">${DISC[d].i} ${d} — parcours &amp; tarifs</div><input class="fi" id="fp-${d}" placeholder="Parcours en km, ex : 28/38/48"><div class="frow"><input class="fi" id="ft-${d}" type="number" min="0" step="0.5" placeholder="Tarif adulte €"><input class="fi" id="fj-${d}" type="number" min="0" step="0.5" placeholder="Tarif −12 ans €"></div><input class="fi" id="fn-${d}" placeholder="Remarque (ex : GPS uniquement)"><textarea class="fta" id="fd-${d}" rows="3" style="min-height:56px;" placeholder="Départs différents selon la distance (facultatif), 1 ligne par distance :&#10;130 ; 07:00 ; Wallers-Arenberg"></textarea></div>`).join('');
 }
-window.onDisc=()=>{DORD.forEach(d=>{const on=document.getElementById(DCB[d])?.checked,b=document.getElementById('fm-'+d);if(b)b.style.display=on?'':'none';});};
+window.onDisc=()=>{DORD.forEach(d=>{const on=document.getElementById(DCB[d])?.checked,b=document.getElementById('fm-'+d);if(b)b.style.display=on?'':'none';});if(window.__s2&&document.getElementById('evS2T'))s2Draw();};
 function readDeps(txt){
   const out=[];String(txt||'').split(/\n/).forEach(line=>{const a=line.split(';').map(x=>x.trim());const k=parseKm(a[0])[0];if(!k)return;const t=impTime(a[1]||'');const o={p:k};if(t.val)o.h=t.val;const l=impTxt(a.slice(2).join(';'));if(l)o.l=l.slice(0,80);if(o.h||o.l)out.push(o);});
   return out;
@@ -3227,9 +3263,9 @@ window.resetFirst=()=>{
 };
 
 // ═══ SORTIE SPÉCIALE : choix clair, bandeau, parcours « Mon inscription », lien direct ═══
-const isSpc=ev=>!!(ev&&(ev.logi||(ev.spec&&(ev.spec.etapes||[]).length)));
+const isSpc=ev=>!!(ev&&(ev.s2||ev.logi||(ev.spec&&(ev.spec.etapes||[]).length)));
 function spcMode(){
-  const on=(document.querySelector('input[name="evSpc"]:checked')||{}).value==='1';
+  const sv=(document.querySelector('input[name="evSpc"]:checked')||{}).value,on=sv==='1';{const f=document.getElementById('evS2F');if(f)f.style.display=sv==='2'?'':'none';if(sv==='2'&&window.__s2)s2Draw();}
   document.querySelectorAll('#evXtra .lgbox').forEach(b=>b.style.display=on?'':'none');
   if(!on){document.getElementById('evLg').checked=false;document.getElementById('evSp').checked=false;}
   else if(!document.getElementById('evLg').checked&&!document.getElementById('evSp').checked)document.getElementById('evLg').checked=true;
@@ -3237,7 +3273,7 @@ function spcMode(){
 }
 window.spcMode=spcMode;
 function spcLoad(ev){
-  const v=ev&&isSpc(ev)?'1':'0';const r=document.querySelector('input[name="evSpc"][value="'+v+'"]');if(r)r.checked=true;spcMode();
+  const v=ev&&ev.s2?'2':(ev&&isSpc(ev)?'1':'0');{const lg=document.getElementById('spcLeg');if(lg)lg.style.display=v==='1'?'':'none';}if(window.__s2)s2Load(ev);const r=document.querySelector('input[name="evSpc"][value="'+v+'"]');if(r)r.checked=true;spcMode();
 }
 function spcBut(ev){return[ev.logi&&ev.logi.butoir,ev.spec&&ev.spec.butoir].filter(Boolean).sort()[0]||null;}
 function spcBan(ev){
@@ -3438,8 +3474,8 @@ const _rb2=rebuildEVs;rebuildEVs=function(){_rb2.apply(this,arguments);spLive();
 
 // ═══ ACCOMPAGNANTS, RDV DU CLUB, COMMUNES SANS VOITURE ═══
 const accOf=(ev,id)=>{const a=(ev.acc||{})[id];return Array.isArray(a)?a:(a?Object.values(a):[]);};
-function accTot(ev){return Object.keys(ev.acc||{}).reduce((t,id)=>t+((ev.participations||{})[id]==='oui'?accOf(ev,id).length:0),0);}
-function partAcc(ev,id){const a=accOf(ev,id);if(!a.length)return'';return`<div class="paccs">↳ + ${a.map(x=>hx(x.n)+(x.t==='e'?' (enfant)':'')).join(', ')}</div>`;}
+function accTot(ev){return s2Guests(ev)+Object.keys(ev.acc||{}).reduce((t,id)=>t+((ev.participations||{})[id]==='oui'?accOf(ev,id).length:0),0);}
+function partAcc(ev,id){const a=accOf(ev,id).concat(s2AccOf(ev,id));if(!a.length)return'';return`<div class="paccs">↳ + ${a.map(x=>hx(x.n)+(x.t==='e'?' (enfant)':'')).join(', ')}</div>`;}
 const rdvMi=ev=>(ev.rdvLieu||ev.rdvHeure)?`<span class="mi">🚩 RDV ${ev.rdvHeure?hx(ev.rdvHeure.replace(':','h'))+' ':''}${hx(ev.rdvLieu||'')}</span>`:'';
 let accEvId=null,accWho=null,accL=[];
 function accEnsure(){
@@ -4028,6 +4064,366 @@ window.aeDelSel=()=>{
     aeSel.clear();showT(ids.length+' évènement'+(ids.length>1?'s':'')+' supprimé'+(ids.length>1?'s':'')+'.');});
 };
 
+
+// ═══ SORTIE SPÉCIALE v2 : options cochées à la création, inscription unique par personne ═══
+const S2_TR=[['vv','🚴 Aller et retour à vélo'],['vc','🚴➡️🚗 Aller à vélo, retour en voiture'],['cv','🚗➡️🚴 Aller en voiture, retour à vélo'],['cc','🚗 Aller et retour en voiture'],['na','🤷 Je me débrouille / pas concerné']];
+const S2_TRL=Object.fromEntries(S2_TR);
+const S2_TRS={vv:'A/R vélo',vc:'aller vélo + retour voiture',cv:'aller voiture + retour vélo',cc:'A/R voiture',na:'—'};
+const S2_LEG={vv:[],vc:['re'],cv:['al'],cc:['al','re'],na:[]};
+const S2_RP=[['pdj','☕','Petit-déjeuner'],['dej','🍽️','Déjeuner'],['din','🍷','Dîner']];
+const s2Arr=x=>Array.isArray(x)?x.filter(v=>v!=null):(x&&typeof x==='object'?Object.values(x):[]);
+const s2Bike=d=>!!d&&d!=='none'&&d!=='Marche';
+let s2f={tr:{}};
+const s2Discs=()=>DORD.filter(d=>{const e=document.getElementById(DCB[d]);return e&&e.checked;});
+function s2Sync(){
+  Object.keys(DCB).forEach(d=>{const bs=[...document.querySelectorAll('.s2tc[data-d="'+d+'"]')];if(bs.length)s2f.tr[d]=bs.filter(b=>b.checked).map(b=>b.value);});
+}
+function s2Draw(){
+  const el=document.getElementById('evS2T');if(!el)return;
+  s2Sync();
+  const ds=s2Discs();
+  el.innerHTML=ds.length?ds.map(d=>{
+    if(!s2f.tr[d])s2f.tr[d]=['vv','cc'];
+    return`<div class="s2dr"><b>${DISC[d].i} ${hx(d)}</b>${S2_TR.filter(x=>x[0]!=='na').map(([c,l])=>`<label class="admchk"><input type="checkbox" class="s2tc" data-d="${d}" value="${c}" ${s2f.tr[d].includes(c)?'checked':''}> ${l}</label>`).join('')}</div>`;
+  }).join(''):'<div class="hint">⚠️ Cochez au moins une discipline plus haut (VTT, Route…).</div>';
+}
+window.s2Tog=()=>{
+  document.getElementById('evS2HF').style.display=document.getElementById('evS2H').checked?'':'none';
+  document.getElementById('evS2RF').style.display=document.getElementById('evS2R').checked?'':'none';
+};
+function s2Read(){
+  s2Sync();
+  const g=id=>document.getElementById(id);
+  const num=(id,d)=>{const v=parseFloat(String(g(id).value).replace(',','.'));return isNaN(v)||v<0?d:v;};
+  const int=(id,d)=>{const v=parseInt(g(id).value);return isNaN(v)||v<0?d:v;};
+  const tr={};s2Discs().forEach(d=>{const a=(s2f.tr[d]||[]).filter(c=>S2_TRL[c]);tr[d]=a.length?a:['vv'];});
+  const o={butoir:g('evS2B').value||null,tr};
+  if(g('evS2Rem').checked)o.rem=int('evS2RemC',6)||6;
+  if(g('evS2H').checked)o.heb={n:Math.max(1,int('evS2HN',1)),prix:num('evS2HP',0),cap:int('evS2HC',0)||null,desc:g('evS2HD').value.trim()||null};
+  if(g('evS2R').checked){const it={};S2_RP.forEach(([k])=>{if(g('evS2R-'+k).checked)it[k]={n:Math.max(1,int('evS2N-'+k,1)),prix:num('evS2P-'+k,0)};});if(Object.keys(it).length)o.rep={items:it,cap:int('evS2RC',0)||null,desc:g('evS2RD').value.trim()||null};}
+  return o;
+}
+function s2Load(ev){
+  const g=id=>document.getElementById(id);if(!g('evS2B'))return;
+  const S=ev&&ev.s2;
+  s2f={tr:{}};if(S&&S.tr)Object.keys(S.tr).forEach(d=>{s2f.tr[d]=s2Arr(S.tr[d]);});
+  g('evS2B').value=(S&&S.butoir)||'';
+  g('evS2Rem').checked=!!(S&&S.rem);g('evS2RemC').value=(S&&S.rem)||6;
+  const H=S&&S.heb;g('evS2H').checked=!!H;g('evS2HN').value=H?H.n:1;g('evS2HP').value=H&&H.prix?H.prix:'';g('evS2HC').value=(H&&H.cap)||'';g('evS2HD').value=(H&&H.desc)||'';
+  const R=S&&S.rep;g('evS2R').checked=!!R;
+  S2_RP.forEach(([k])=>{const it=R&&R.items&&R.items[k];g('evS2R-'+k).checked=!!it;g('evS2N-'+k).value=it?it.n:1;g('evS2P-'+k).value=it&&it.prix?it.prix:'';});
+  g('evS2RC').value=(R&&R.cap)||'';g('evS2RD').value=(R&&R.desc)||'';
+  s2Tog();{const t=g('evS2T');if(t)t.innerHTML='';}s2Draw();
+}
+
+// ----- calculs (une personne = une seule ligne)
+function s2Linked(ev){const m={};Object.entries(ev.s2r||{}).forEach(([id,r])=>{s2Arr(r.acc).forEach(a=>{if(a&&a.m&&a.m!==id)m[a.m]=id;});});return m;}
+function s2AccOf(ev,id){const r=(ev.s2r||{})[id];return r?s2Arr(r.acc).map(a=>({n:a.m?getMN(a.m):a.n,t:a.t==='e'?'e':'a'})):[];}
+function s2Guests(ev){const P=ev.participations||{};return Object.entries(ev.s2r||{}).reduce((t,[id,r])=>t+((P[id]==='oui'||P[id]==='benev')?s2Arr(r.acc).filter(a=>!a.m).length:0),0);}
+function s2PCost(ev,p){
+  const S=ev.s2||{},fm=evFml(ev).find(x=>x.d===p.d);let t=(fm&&fm.tarif!=null&&s2Bike(p.d))?+fm.tarif:0;
+  if(S.heb)t+=(+p.nu||0)*(+S.heb.prix||0);
+  const it=(S.rep&&S.rep.items)||{};S2_RP.forEach(([k])=>{if(it[k])t+=(+(p.rp||{})[k]||0)*(+it[k].prix||0);});
+  return t;
+}
+function s2Calc(ev){
+  const S=ev.s2||{},P=ev.participations||{},R=ev.s2r||{},lk=s2Linked(ev);
+  const regs=Object.keys(R).filter(id=>(P[id]==='oui'||P[id]==='benev')&&!lk[id]);
+  const persons=[];
+  regs.forEach(id=>{
+    const r=R[id];
+    persons.push({key:id,reg:id,name:getMN(id),guest:false,acc:false,d:r.d||'none',nu:+r.nu||0,rp:r.rp||{},t:'a'});
+    s2Arr(r.acc).forEach((a,i)=>persons.push({key:id+'#'+i,reg:id,name:a.m?getMN(a.m):(a.n||'?'),guest:!a.m,acc:true,m:a.m||null,d:a.d||'none',nu:+a.nu||0,rp:a.rp||{},t:a.t==='e'?'e':'a'}));
+  });
+  persons.forEach(p=>{p.cost=s2PCost(ev,p);});
+  const remCap=+S.rem||6;
+  const leg=k=>{
+    const trav=regs.filter(id=>(S2_LEG[R[id].tr]||[]).includes(k));
+    const cars=trav.filter(id=>R[id].car&&R[id].car.own).map(id=>{const r=R[id],c=r.car,ac=s2Arr(r.acc);return{id,name:getMN(id),cond:c.cond!==false,rem:!!c.rem,ph:+c.ph||0,pf:+c.pf||0,seats:(+c.ph||0)+(+c.pf||0),bikes:(+c.pv||0)+(c.rem?remCap:0),sUsed:ac.length,bUsed:ac.filter(a=>s2Bike(a.d)).length,ps:[]};});
+    const unp=[];
+    trav.filter(id=>!(R[id].car&&R[id].car.own)).forEach(id=>{
+      const r=R[id],ac=s2Arr(r.acc),n=1+ac.length,b=(s2Bike(r.d)?1:0)+ac.filter(a=>s2Bike(a.d)).length,car=cars.find(c=>c.id===r.drv);
+      if(car){car.sUsed+=n;car.bUsed+=b;car.ps.push(id);}else unp.push({id,n,b});
+    });
+    const seats=cars.reduce((a,c)=>a+c.seats,0),used=cars.reduce((a,c)=>a+c.sUsed,0),bikes=cars.reduce((a,c)=>a+c.bikes,0),bUsed=cars.reduce((a,c)=>a+c.bUsed,0);
+    const unN=unp.reduce((a,x)=>a+x.n,0),unB=unp.reduce((a,x)=>a+x.b,0);
+    return{cars,unp,seats,used,free:seats-used,bikes,bUsed,bfree:bikes-bUsed,unN,unB,seatMiss:Math.max(0,unN-(seats-used)),bikeMiss:Math.max(0,unB-(bikes-bUsed)),n:trav.length};
+  };
+  const hebP=persons.filter(p=>p.nu>0).length,repP={};
+  S2_RP.forEach(([k])=>{repP[k]={p:persons.filter(p=>(+(p.rp||{})[k]||0)>0).length,q:persons.reduce((a,p)=>a+(+(p.rp||{})[k]||0),0)};});
+  return{persons,regs,lk,al:leg('al'),re:leg('re'),hebP,hebQ:persons.reduce((a,p)=>a+p.nu,0),repP,total:persons.reduce((a,p)=>a+p.cost,0)};
+}
+function s2Allowed(ev,d){
+  const t=(ev.s2&&ev.s2.tr)||{};let a=(d&&d!=='none'&&t[d])?s2Arr(t[d]).slice():[...new Set(Object.values(t).flatMap(s2Arr))];
+  if(a.includes('cc')&&!a.includes('vv'))a.push('vv');
+  if(!a.length)a=['vv'];
+  return S2_TR.map(x=>x[0]).filter(c=>c!=='na'&&a.includes(c));
+}
+function s2Lines(ev,persons){
+  const S=ev.s2||{},L=[];
+  const byD={};persons.forEach(p=>{if(s2Bike(p.d))byD[p.d]=(byD[p.d]||0)+1;});
+  evFml(ev).forEach(f=>{if(byD[f.d]&&f.tarif!=null&&+f.tarif>0)L.push({l:`${DISC[f.d]?DISC[f.d].i:''} Inscription ${f.d}${f.p?' '+f.p+' km':''}`,q:byD[f.d],p:+f.tarif});});
+  if(S.heb){const q=persons.reduce((a,p)=>a+(+p.nu||0),0);L.push({l:'🛏️ Hébergement (nuit)',q,p:+S.heb.prix||0});}
+  const it=(S.rep&&S.rep.items)||{};
+  S2_RP.forEach(([k,ic,lb])=>{if(it[k]){const q=persons.reduce((a,p)=>a+(+(p.rp||{})[k]||0),0);L.push({l:`${ic} ${lb}`,q,p:+it[k].prix||0});}});
+  return L;
+}
+
+// ----- inscription du membre (un seul formulaire)
+let s2c=null;
+const s2Norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function s2Ensure(){
+  if(document.getElementById('mS2'))return;
+  const d=document.createElement('div');d.className='mo';d.id='mS2';
+  d.innerHTML=`<div class="mdl"><button class="mc" onclick="cm('mS2')">×</button><div class="mt2">⭐ MON INSCRIPTION</div><div class="imp-note" id="s2Nom"></div><div id="s2Body"></div></div>`;
+  document.body.appendChild(d);
+}
+window.s2Open=(evId,tid,st)=>{
+  const ev=EVs.find(e=>e.id===evId);if(!ev||!CU)return;tid=tid||CU.id;
+  if(tid!==CU.id&&!canAssign(ev)){showT('Accès refusé.');return;}
+  const dl=lgDays(ev.s2&&ev.s2.butoir);
+  if(dl!==null&&dl<0&&!canAssign(ev)){showT('Les inscriptions sont closes.');return;}
+  const r=(ev.s2r||{})[tid]||{},ds=(ev.disciplines||[]).filter(d=>DISC[d]),c=r.car||{};
+  s2c={evId,tid,st:st||'oui',linked:s2Linked(ev)[tid]||null,
+    d:r.d||(ds.length===1&&st!=='benev'?ds[0]:''),tr:r.tr||'',
+    own:r.car?(c.own?'y':'n'):'',cond:c.cond!==false,rem:!!c.rem,ph:c.ph!=null?+c.ph:3,pf:c.pf!=null?+c.pf:0,pv:c.pv!=null?+c.pv:2,drv:r.drv||'',
+    nu:+r.nu||0,rp:{...(r.rp||{})},acc:s2Arr(r.acc).map(a=>({...a,rp:{...(a.rp||{})}}))};
+  s2Ensure();s2Render();document.getElementById('mS2').classList.add('open');
+};
+window.s2S=(k,v)=>{if(!s2c)return;if(['ph','pf','pv','nu'].includes(k))v=Math.max(0,parseInt(v)||0);if(k==='cond'||k==='rem')v=!!v;s2c[k]=v;if(k==='d'){const al=s2Allowed(EVs.find(e=>e.id===s2c.evId),v);if(s2c.tr&&s2c.tr!=='na'&&!al.includes(s2c.tr))s2c.tr='';}if(k==='tr'&&!(S2_LEG[v]||[]).length){s2c.own='';s2c.drv='';}s2Render();};
+window.s2SR=(k,v)=>{s2c.rp[k]=Math.max(0,parseInt(v)||0);s2Render();};
+window.s2SA=(i,k,v)=>{const a=s2c.acc[i];if(!a)return;if(k==='nu')v=Math.max(0,parseInt(v)||0);a[k]=v;s2Render();};
+window.s2SAR=(i,k,v)=>{const a=s2c.acc[i];if(!a)return;a.rp[k]=Math.max(0,parseInt(v)||0);s2Render();};
+window.s2DelA=i=>{s2c.acc.splice(i,1);s2Render();};
+window.s2AddM=()=>{
+  const ev=EVs.find(e=>e.id===s2c.evId),id=document.getElementById('s2AccM').value;if(!id)return;
+  if(id===s2c.tid||s2c.acc.some(a=>a.m===id))return;
+  const lk=s2Linked(ev)[id];if(lk&&lk!==s2c.tid){showT(getMN(id)+' est déjà inscrit(e) avec '+getMN(lk)+'.');return;}
+  const own=(ev.s2r||{})[id];
+  if(own&&s2Arr(own.acc).length){showT(getMN(id)+' a déjà ses propres accompagnants : il/elle doit d’abord les retirer.');return;}
+  s2c.acc.push({m:id,t:'a',d:'none',nu:s2c.nu,rp:{...s2c.rp}});
+  s2c.acc[s2c.acc.length-1].d=(own&&own.d)||(s2c.d&&s2c.d!=='none'?s2c.d:'none');
+  s2Render();
+};
+window.s2AddG=()=>{
+  const n=document.getElementById('s2AccN').value.trim();if(!n){showT('Indiquez un prénom.');return;}
+  const nn=s2Norm(n);
+  const hit=MEs.find(m=>[m.prenom,m.pseudo,(m.prenom||'')+(m.nom||''),(m.prenom||'')+(m.nom||'').split(' ')[0]].some(x=>x&&s2Norm(x)===nn));
+  if(hit){showT(n+' est membre du club : choisissez-le dans la liste « Membre du club » (pour ne pas le compter deux fois).');return;}
+  if(s2c.acc.length>=15){showT('15 accompagnants maximum.');return;}
+  s2c.acc.push({n,t:document.getElementById('s2AccT').value==='e'?'e':'a',d:'none',nu:s2c.nu,rp:{...s2c.rp}});s2Render();
+};
+window.s2Unlink=async()=>{
+  const ev=EVs.find(e=>e.id===s2c.evId);if(!ev)return;
+  const q=JSON.parse(JSON.stringify(ev.s2r||{}));
+  Object.keys(q).forEach(id=>{if(q[id].acc){q[id].acc=s2Arr(q[id].acc).filter(a=>a.m!==s2c.tid);if(!q[id].acc.length)delete q[id].acc;}});
+  await evWrite(ev,{s2r:Object.keys(q).length?q:null});
+  s2c.linked=null;s2Render();showT('Vous gérez maintenant votre propre inscription.');
+};
+function s2Drivers(ev,c){
+  const R={...(ev.s2r||{})};delete R[c.tid];
+  const x=s2Calc({...ev,s2r:R}),legs=S2_LEG[c.tr]||[];if(!legs.length)return[];
+  const need=1+c.acc.length;
+  return x[legs[0]].cars.filter(car=>legs.every(k=>x[k].cars.some(y=>y.id===car.id))).map(car=>{
+    const f=Math.min(...legs.map(k=>{const y=x[k].cars.find(z=>z.id===car.id);return y.seats-y.sUsed;}));
+    return{id:car.id,name:car.name,free:f,ok:f>=need};
+  });
+}
+function s2Render(){
+  const c=s2c;if(!c)return;const ev=EVs.find(e=>e.id===c.evId);if(!ev)return;const S=ev.s2||{};
+  const body=document.getElementById('s2Body'),sc=document.querySelector('#mS2 .mdl'),top=sc?sc.scrollTop:0;
+  const dl=lgDays(S.butoir);
+  document.getElementById('s2Nom').innerHTML=hx(ev.nom)+' — '+fmtS(ev.date)+(c.tid!==CU.id?`<br>Inscription de : <b>${hx(fullName(c.tid))}</b>`:'')+(S.butoir?`<br>⏳ Avant le <b>${fmtS(S.butoir)}</b>${dl!==null&&dl<0?' — <b>clôturée</b>':''}`:'');
+  if(c.linked){
+    body.innerHTML=`<div class="wst ok"><h4>✅ Déjà inscrit(e)</h4><div class="wd"><b>${hx(getMN(c.linked))}</b> vous a ajouté(e) comme accompagnant : transport, repas et nuits sont gérés dans son inscription. Vous n’avez rien à faire et vous n’êtes compté(e) <b>qu’une seule fois</b>.</div><button class="alt" onclick="s2Unlink()">Je préfère gérer mon inscription moi-même</button></div><button class="bp" onclick="cm('mS2')">OK</button>`;
+    return;
+  }
+  const rad=(k,arr,cur)=>arr.map(([v,l])=>`<label class="s2r"><input type="radio" name="s2${k}" value="${hx(v)}" ${v===cur?'checked':''} onchange="s2S('${k}',this.value)"><span>${l}</span></label>`).join('');
+  const ds=(ev.disciplines||[]).filter(d=>DISC[d]);
+  const dOpts=ds.map(d=>[d,DISC[d].i+' '+d]).concat([['none','🤝 Pas de vélo (bénévole, repas, accompagnant)']]);
+  let h='';
+  h+=`<div class="wst"><h4>1️⃣ Ma discipline</h4>${rad('d',dOpts,c.d)}</div>`;
+  const al=s2Allowed(ev,c.d),trOpts=al.map(x=>[x,S2_TRL[x]]);if(c.d==='none'||c.st==='benev')trOpts.push(['na',S2_TRL.na]);
+  h+=`<div class="wst"><h4>2️⃣ Mon transport</h4>${rad('tr',trOpts,c.tr)}`;
+  const legs=S2_LEG[c.tr]||[];
+  if(legs.length){
+    h+=`<div class="s2c"><b>🚗 Voiture ${legs.length===2?'(aller et retour)':legs[0]==='al'?'(aller)':'(retour)'}</b>`;
+    h+=rad('own',[['y','Je prends ma voiture'],['n','Je n’ai pas de voiture : je pars avec quelqu’un']],c.own);
+    if(c.own==='y'){
+      h+=`<label class="admchk"><input type="checkbox" ${c.cond?'checked':''} onchange="s2S('cond',this.checked)"> Je suis le conducteur</label>`;
+      if(S.rem)h+=`<label class="admchk"><input type="checkbox" ${c.rem?'checked':''} onchange="s2S('rem',this.checked)"> 🚛 Je prends la remorque du club (+${+S.rem||6} vélos)</label>`;
+      h+=`<div class="frow"><div class="fs"><label class="fl">Places hommes (hors moi)</label><input class="fi" type="number" min="0" value="${c.ph}" onchange="s2S('ph',this.value)"></div><div class="fs"><label class="fl">Places femmes (hors moi)</label><input class="fi" type="number" min="0" value="${c.pf}" onchange="s2S('pf',this.value)"></div></div>`;
+      h+=`<div class="fs"><label class="fl">Places pour vélos (hors le mien)${S.rem&&c.rem?' — remorque en plus':''}</label><input class="fi" type="number" min="0" value="${c.pv}" onchange="s2S('pv',this.value)"></div>`;
+      h+=`<div class="hint">Vos accompagnants (ci-dessous) prennent place dans votre voiture : ils sont déduits de vos places.</div>`;
+    }else if(c.own==='n'){
+      const dr=s2Drivers(ev,c);
+      h+=`<div class="fs"><label class="fl">Je monte avec</label><select class="fi" onchange="s2S('drv',this.value)"><option value="">— à placer plus tard —</option>${dr.map(x=>`<option value="${x.id}" ${x.id===c.drv?'selected':''}>${hx(x.name)} (${x.free} place${x.free>1?'s':''} libre${x.free>1?'s':''}${x.ok?'':' — ⚠️ complet'})</option>`).join('')}</select></div>${dr.length?'':'<div class="hint">Aucun conducteur inscrit pour le moment : vous serez placé(e) plus tard.</div>'}`;
+    }
+    h+=`</div>`;
+  }
+  h+=`</div>`;
+  // options (nuits / repas)
+  const it=(S.rep&&S.rep.items)||{};
+  const sel=(max,cur,fn)=>`<select class="fi s2sel" onchange="${fn}">${Array.from({length:max+1},(_,i)=>`<option value="${i}" ${i===(+cur||0)?'selected':''}>${i}</option>`).join('')}</select>`;
+  const optRow=(who,nu,rp,fnN,fnR)=>{
+    let o='';
+    if(S.heb)o+=`<div class="s2o"><span>🛏️ Nuits <small>(${eur(S.heb.prix)})</small></span>${sel(S.heb.n,nu,fnN)}</div>`;
+    S2_RP.forEach(([k,ic,lb])=>{if(it[k])o+=`<div class="s2o"><span>${ic} ${lb} <small>(${eur(it[k].prix)})</small></span>${sel(it[k].n,rp[k],fnR.replace('K',k))}</div>`;});
+    return o;
+  };
+  if(S.heb||S.rep){
+    h+=`<div class="wst"><h4>3️⃣ Mes options</h4>`;
+    if(S.heb&&S.heb.desc)h+=`<div class="wd">🛏️ ${hx(S.heb.desc)}${S.heb.cap?' · '+S.heb.cap+' couchages':''}</div>`;
+    if(S.rep&&S.rep.desc)h+=`<div class="wd">🍽️ ${hx(S.rep.desc)}${S.rep.cap?' · '+S.rep.cap+' places':''}</div>`;
+    h+=optRow('me',c.nu,c.rp,`s2S('nu',this.value)`,`s2SR('K',this.value)`)+`</div>`;
+  }
+  // accompagnants
+  const lk=s2Linked(ev),taken=new Set(Object.keys(lk).filter(id=>lk[id]!==c.tid));
+  const mem=MEs.filter(m=>m.id!==c.tid&&!c.acc.some(a=>a.m===m.id)&&!taken.has(m.id)).sort((a,b)=>getMN(a.id).localeCompare(getMN(b.id)));
+  h+=`<div class="wst"><h4>${(S.heb||S.rep)?'4️⃣':'3️⃣'} Mes accompagnants <small>(facultatif)</small></h4><div class="wd">Ils voyagent avec vous. <b>Un membre du club ayant son compte se choisit dans la liste</b> : il n’est ainsi compté qu’une seule fois.</div>`;
+  h+=c.acc.map((a,i)=>`<div class="s2a"><div style="display:flex;justify-content:space-between;align-items:center;"><b>${a.m?'👤 '+hx(getMN(a.m))+' <small>(membre)</small>':(a.t==='e'?'🧒 ':'🧑 ')+hx(a.n)+' <small>('+(a.t==='e'?'enfant':'adulte')+', invité)</small>'}</b><button type="button" class="be" onclick="s2DelA(${i})" aria-label="Retirer">✕</button></div>
+    <div class="s2o"><span>Discipline</span><select class="fi s2sel" onchange="s2SA(${i},'d',this.value)">${dOpts.map(([v,l])=>`<option value="${hx(v)}" ${v===(a.d||'none')?'selected':''}>${l}</option>`).join('')}</select></div>${optRow('a',a.nu,a.rp||{},`s2SA(${i},'nu',this.value)`,`s2SAR(${i},'K',this.value)`)}</div>`).join('');
+  h+=`<div class="frow"><div class="fs"><select class="fi" id="s2AccM"><option value="">Membre du club…</option>${mem.map(m=>`<option value="${m.id}">${hx(getMN(m.id))}</option>`).join('')}</select></div><button type="button" class="be" onclick="s2AddM()">➕ Ajouter</button></div>`;
+  h+=`<div class="frow"><div class="fs"><input class="fi" id="s2AccN" placeholder="Invité sans compte : prénom" maxlength="30" autocomplete="off"></div><div class="fs"><select class="fi" id="s2AccT"><option value="a">Adulte</option><option value="e">Enfant</option></select></div><button type="button" class="be" onclick="s2AddG()">➕</button></div></div>`;
+  // coûts
+  const me={d:c.d,nu:c.nu,rp:c.rp},all=[me,...c.acc.map(a=>({d:a.d||'none',nu:a.nu,rp:a.rp||{}}))];
+  const L=s2Lines(ev,all).filter(x=>x.q>0),tot=L.reduce((a,x)=>a+x.q*x.p,0);
+  h+=`<div class="wst"><h4>💶 Mon coût</h4>${L.length?L.map(x=>`<div class="s2l"><span>${x.l} × ${x.q}</span><span>${rsE(x.q*x.p)}</span></div>`).join('')+`<div class="s2l"><b>Total</b><b>${rsE(tot)}</b></div><div class="wd">Le règlement se fait auprès de l’organisateur.</div>`:'<div class="wd">Aucun coût pour le moment.</div>'}</div>`;
+  h+=`<button class="bp" onclick="s2Save()">✅ ENREGISTRER MON INSCRIPTION</button>`;
+  body.innerHTML=h;
+  if(sc)sc.scrollTop=top;
+}
+window.s2Save=async()=>{
+  const c=s2c;if(!c)return;const ev=EVs.find(e=>e.id===c.evId);if(!ev)return;const S=ev.s2||{};
+  if(!c.d){showT('Choisissez votre discipline.');return;}
+  const legs=S2_LEG[c.tr]||[];
+  if(!c.tr&&c.d!=='none'){showT('Choisissez votre transport.');return;}
+  if(legs.length&&!c.own){showT('Indiquez si vous prenez votre voiture.');return;}
+  // capacités (hors cette inscription)
+  const R0={...(ev.s2r||{})};delete R0[c.tid];
+  const x=s2Calc({...ev,s2r:R0,participations:{...(ev.participations||{}),[c.tid]:'x'}});
+  const mine=[{nu:c.nu,rp:c.rp},...c.acc.map(a=>({nu:a.nu,rp:a.rp||{}}))];
+  if(S.heb&&S.heb.cap&&x.hebP+mine.filter(p=>p.nu>0).length>S.heb.cap){showT('Hébergement complet : il reste '+Math.max(0,S.heb.cap-x.hebP)+' couchage(s).');return;}
+  const rc=S.rep&&S.rep.cap;
+  if(rc)for(const[k,,lb]of S2_RP){const n=mine.filter(p=>(+(p.rp||{})[k]||0)>0).length;if(n&&x.repP[k].p+n>rc){showT(lb+' : complet (il reste '+Math.max(0,rc-x.repP[k].p)+' place(s)).');return;}}
+  const rec={d:c.d,tr:c.tr||'na'};
+  if(c.nu>0)rec.nu=c.nu;
+  const rp={};Object.keys(c.rp).forEach(k=>{if(+c.rp[k]>0)rp[k]=+c.rp[k];});if(Object.keys(rp).length)rec.rp=rp;
+  if(legs.length&&c.own==='y')rec.car={own:true,cond:!!c.cond,rem:!!(c.rem&&S.rem),ph:c.ph,pf:c.pf,pv:c.pv};
+  else if(legs.length){rec.car={own:false};if(c.drv)rec.drv=c.drv;}
+  const parts={...(ev.participations||{})},choix={...(ev.choix||{})},q=JSON.parse(JSON.stringify(ev.s2r||{}));
+  const accs=c.acc.map(a=>{const o={t:a.t==='e'?'e':'a',d:a.d||'none'};if(a.m)o.m=a.m;else o.n=a.n;if(a.nu>0)o.nu=a.nu;const r2={};Object.keys(a.rp||{}).forEach(k=>{if(+a.rp[k]>0)r2[k]=+a.rp[k];});if(Object.keys(r2).length)o.rp=r2;return o;});
+  if(accs.length)rec.acc=accs;
+  q[c.tid]=rec;
+  parts[c.tid]=(c.st==='benev'||c.d==='none')?'benev':'oui';
+  if(s2Bike(c.d))choix[c.tid]={d:c.d};else delete choix[c.tid];
+  accs.forEach(a=>{
+    if(!a.m)return;
+    if(parts[a.m]!=='oui'&&parts[a.m]!=='benev')parts[a.m]=s2Bike(a.d)?'oui':'benev';
+    if(s2Bike(a.d))choix[a.m]={d:a.d};
+    delete q[a.m];
+  });
+  cm('mS2');
+  await evWrite(ev,JSON.parse(JSON.stringify({participations:parts,choix:Object.keys(choix).length?choix:null,s2r:q})));
+  showT('Inscription enregistrée ✅');
+};
+// réponse « Je viens / Je ne viens pas » pour une sortie spéciale v2
+const _s2sp=window.setPart;
+window.setPart=async(evId,s)=>{
+  const ev=EVs.find(e=>e.id===evId);
+  if(!(ev&&ev.s2&&CU))return _s2sp(evId,s);
+  const parts={...(ev.participations||{})},choix={...(ev.choix||{})},q=JSON.parse(JSON.stringify(ev.s2r||{}));
+  const drop=()=>{delete q[CU.id];Object.keys(q).forEach(id=>{if(q[id].acc){q[id].acc=s2Arr(q[id].acc).filter(a=>a.m!==CU.id);if(!q[id].acc.length)delete q[id].acc;}});};
+  if(parts[CU.id]===s){delete parts[CU.id];delete choix[CU.id];drop();}
+  else if(s==='oui'||s==='benev'){s2Open(evId,CU.id,s);return;}
+  else{parts[CU.id]=s;delete choix[CU.id];drop();}
+  await evWrite(ev,JSON.parse(JSON.stringify({participations:parts,choix:Object.keys(choix).length?choix:null,s2r:Object.keys(q).length?q:null})));
+  showT('Réponse enregistrée !');
+};
+const _s2wo=window.wizOpen;
+window.wizOpen=id=>{
+  const ev=EVs.find(e=>e.id===id);
+  if(ev&&ev.s2){if(!CU){showT('Connectez-vous !');return;}s2Open(id,CU.id,((ev.participations||{})[CU.id]==='benev')?'benev':'oui');return;}
+  _s2wo(id);
+};
+
+// ----- bandeau sur la carte
+function s2Ban(ev){
+  const S=ev.s2,b=S.butoir,d=lgDays(b);
+  const when=b?(d===null?'':d<0?` · inscriptions closes depuis le ${fmtS(b)}`:d===0?' · <b>dernier jour pour s’inscrire !</b>':` · inscription avant le <b>${fmtS(b)}</b>`):'';
+  const L=[];
+  Object.keys(S.tr||{}).forEach(dd=>L.push(`${DISC[dd]?DISC[dd].i:''} <b>${hx(dd)}</b> : ${s2Arr(S.tr[dd]).map(k=>S2_TRS[k]).join(' · ')}`));
+  if(S.rem)L.push(`🚛 Remorque du club (${+S.rem} vélos)`);
+  if(S.heb)L.push(`🛏️ Hébergement : ${S.heb.n} nuit${S.heb.n>1?'s':''} × ${eur(S.heb.prix)}${S.heb.cap?' · '+S.heb.cap+' couchages':''}${S.heb.desc?' — '+hx(S.heb.desc):''}`);
+  const it=(S.rep&&S.rep.items)||{};
+  S2_RP.forEach(([k,ic,lb])=>{if(it[k])L.push(`${ic} ${lb}${it[k].n>1?' ×'+it[k].n:''} : ${eur(it[k].prix)}`);});
+  if(S.rep&&S.rep.desc)L.push(`<i>${hx(S.rep.desc)}</i>`);
+  const x=s2Calc(ev),P=ev.participations||{},mp=CU&&P[CU.id];
+  const linked=CU&&x.lk[CU.id],done=CU&&(((ev.s2r||{})[CU.id]&&(mp==='oui'||mp==='benev'))||linked);
+  let st=`👥 <b>${x.persons.length}</b> inscrit${x.persons.length>1?'s':''}`;
+  if(x.al.cars.length||x.re.cars.length)st+=` · 🚗 places libres : aller <b>${x.al.free}</b> / retour <b>${x.re.free}</b>`;
+  return`<div class="spcban"><div class="spct">⭐ SORTIE SPÉCIALE${when}</div><div>${L.join('<br>')}</div><div style="margin-top:4px;">${st}</div>${CU?`<button class="spcb" onclick="s2Open('${ev.id}','${CU.id}','${mp==='benev'?'benev':'oui'}')">${done?'✏️ Voir / modifier mon inscription':'✍️ Je m’inscris à cette sortie spéciale'}</button>`:''}<button class="spcb" style="background:#fff;color:#4a3600;" onclick="s2Sum('${ev.id}')">📋 Récapitulatif</button></div>`;
+}
+const _s2sb=spcBan;spcBan=function(ev){return ev&&ev.s2?s2Ban(ev):_s2sb(ev);};
+const _s2sbut=spcBut;spcBut=function(ev){return ev&&ev.s2?(ev.s2.butoir||null):_s2sbut(ev);};
+
+// ----- récapitulatif (tous les membres, organisateur : modification)
+let s2sId=null;
+function s2SumEnsure(){
+  if(document.getElementById('mS2S'))return;
+  const d=document.createElement('div');d.className='mo';d.id='mS2S';
+  d.innerHTML=`<div class="mdl"><button class="mc" onclick="cm('mS2S')">×</button><div class="mt2">📋 RÉCAPITULATIF</div><div class="imp-note" id="s2sNom"></div><div id="s2sBody"></div></div>`;
+  document.body.appendChild(d);
+}
+window.s2Sum=id=>{s2sId=id;s2SumEnsure();s2SumRender();document.getElementById('mS2S').classList.add('open');};
+function s2Live(){if(s2sId&&document.getElementById('mS2S')&&document.getElementById('mS2S').classList.contains('open'))s2SumRender();}
+const _s2rb=rebuildEVs;rebuildEVs=function(){_s2rb.apply(this,arguments);s2Live();};
+function s2Text(ev,x){
+  const S=ev.s2;let t=`⭐ ${ev.nom} — ${fmtS(ev.date)}\n👥 ${x.persons.length} personne(s)\n`;
+  ['al','re'].forEach(k=>{const v=x[k];if(!v.n)return;t+=`\n${k==='al'?'➡️ ALLER':'⬅️ RETOUR'} : ${v.n} inscrit(s) en voiture/passager\n`;v.cars.forEach(c=>{t+=`🚗 ${c.name}${c.cond?'':' (voiture)'} : ${c.sUsed}/${c.seats} places, ${c.bUsed}/${c.bikes} vélos${c.rem?' (remorque)':''}${c.ps.length?' — avec '+c.ps.map(getMN).join(', '):''}\n`;});if(v.unp.length)t+=`⚠️ À placer : ${v.unp.map(u=>getMN(u.id)).join(', ')}\n`;});
+  const L=s2Lines(ev,x.persons).filter(l=>l.q>0);if(L.length){t+='\n💶 COÛTS\n';L.forEach(l=>{t+=`${l.l} × ${l.q} = ${rsE(l.q*l.p)}\n`;});t+=`Total : ${rsE(x.total)}\n`;}
+  t+='\nPERSONNES\n'+x.persons.map(p=>`- ${p.name}${p.acc?' (avec '+getMN(p.reg)+')':''} · ${p.d==='none'?'sans vélo':p.d}${p.cost>0?' · '+rsE(p.cost):''}`).join('\n');
+  return t;
+}
+window.s2Copy=async()=>{const ev=EVs.find(e=>e.id===s2sId);if(!ev)return;const t=s2Text(ev,s2Calc(ev));try{await navigator.clipboard.writeText(t);showT('Récapitulatif copié 📋');}catch(e){prompt('Copiez :',t);}};
+window.s2Rm=id=>{
+  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
+  conf('RETIRER',`Retirer l’inscription de ${getMN(id)} (et de ses accompagnants) ?`,async()=>{
+    const parts={...(ev.participations||{})},choix={...(ev.choix||{})},q=JSON.parse(JSON.stringify(ev.s2r||{}));
+    delete q[id];delete parts[id];delete choix[id];
+    await evWrite(ev,JSON.parse(JSON.stringify({participations:parts,choix:Object.keys(choix).length?choix:null,s2r:Object.keys(q).length?q:null})));
+    showT('Inscription retirée.');
+  });
+};
+function s2SumRender(){
+  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!ev.s2){cm('mS2S');return;}
+  const S=ev.s2,x=s2Calc(ev),adm=canAssign(ev),R=ev.s2r||{};
+  document.getElementById('s2sNom').innerHTML=hx(ev.nom)+' — '+fmtS(ev.date);
+  const blk=(t,b)=>`<div class="wst"><h4>${t}</h4>${b}</div>`;
+  let h='';
+  const byD={};x.persons.forEach(p=>{const k=p.d==='none'?'Sans vélo':p.d;byD[k]=(byD[k]||0)+1;});
+  h+=blk(`👥 ${x.persons.length} personne${x.persons.length>1?'s':''}`,`<div class="wd">${Object.keys(byD).map(k=>(DISC[k]?DISC[k].i+' ':'')+hx(k)+' <b>'+byD[k]+'</b>').join(' · ')||'Aucune inscription'}</div>`);
+  ['al','re'].forEach(k=>{
+    const v=x[k];if(!v.n)return;
+    let b=`<div class="wd">Places : <b>${v.used}</b> occupées sur <b>${v.seats}</b>${v.unN?` · ${v.unN} personne${v.unN>1?'s':''} à placer`:''} · Vélos : <b>${v.bUsed}</b> sur <b>${v.bikes}</b>${v.unB?` · ${v.unB} à placer`:''}</div>`;
+    b+=v.cars.map(c=>`<div class="s2l"><span>🚗 <b>${hx(c.name)}</b>${c.cond?'':' (voiture)'}${c.rem?' 🚛':''}</span><span>${c.sUsed}/${c.seats} pl. · ${c.bUsed}/${c.bikes} vélos</span></div>${c.ps.length?`<div class="wd" style="margin:-2px 0 4px 14px;">avec ${c.ps.map(id=>hx(getMN(id))).join(', ')}</div>`:''}`).join('');
+    if(v.unp.length)b+=`<div class="wd" style="color:#c0392b;">⚠️ À placer : ${v.unp.map(u=>hx(getMN(u.id))).join(', ')}</div>`;
+    if(v.seatMiss||v.bikeMiss)b+=`<div class="wd" style="color:#c0392b;">⚠️ Il manque ${v.seatMiss?v.seatMiss+' place'+(v.seatMiss>1?'s':''):''}${v.seatMiss&&v.bikeMiss?' et ':''}${v.bikeMiss?v.bikeMiss+' place'+(v.bikeMiss>1?'s':'')+' de vélo':''}.</div>`;
+    h+=blk(k==='al'?'➡️ Aller en voiture':'⬅️ Retour en voiture',b);
+  });
+  if(S.heb)h+=blk('🛏️ Hébergement',`<div class="wd"><b>${x.hebP}</b> personne${x.hebP>1?'s':''} · ${x.hebQ} nuitée${x.hebQ>1?'s':''}${S.heb.cap?' · couchages : '+x.hebP+' / '+S.heb.cap:''}</div>`);
+  const it=(S.rep&&S.rep.items)||{};
+  if(S.rep)h+=blk('🍽️ Repas',S2_RP.filter(([k])=>it[k]).map(([k,ic,lb])=>`<div class="s2l"><span>${ic} ${lb}</span><span><b>${x.repP[k].q}</b> repas · ${x.repP[k].p} pers.${S.rep.cap?' / '+S.rep.cap:''}</span></div>`).join(''));
+  const L=s2Lines(ev,x.persons).filter(l=>l.q>0);
+  h+=blk('💶 Coûts',L.length?L.map(l=>`<div class="s2l"><span>${l.l} × ${l.q}</span><span>${rsE(l.q*l.p)}</span></div>`).join('')+`<div class="s2l"><b>Total</b><b>${rsE(x.total)}</b></div>`:'<div class="wd">Aucun coût.</div>');
+  h+=blk('🧑‍🤝‍🧑 Personnes',x.persons.length?x.persons.map(p=>`<div class="s2l"><span>${p.acc?'↳ ':''}<b>${hx(p.name)}</b>${p.guest?' <small>(invité)</small>':''} · ${p.d==='none'?'sans vélo':(DISC[p.d]?DISC[p.d].i+' ':'')+hx(p.d)}${p.nu?' · 🛏️'+p.nu:''}${S2_RP.map(([k,ic])=>(+(p.rp||{})[k]||0)>0?' · '+ic+p.rp[k]:'').join('')}</span><span>${p.cost>0?rsE(p.cost):''}${adm&&!p.acc?` <button class="be" onclick="s2Open('${ev.id}','${p.reg}','${(ev.participations||{})[p.reg]==='benev'?'benev':'oui'}')" aria-label="Modifier">✏️</button><button class="bd" onclick="s2Rm('${p.reg}')" aria-label="Retirer">🗑</button>`:''}</span></div>`).join(''):'<div class="wd">Personne pour le moment.</div>');
+  const dbl=Object.keys(R).filter(id=>x.lk[id]);
+  if(dbl.length)h+=blk('ℹ️ Doublons évités',`<div class="wd">${dbl.map(id=>hx(getMN(id))+' est compté(e) avec '+hx(getMN(x.lk[id]))).join('<br>')} (une seule fois).</div>`);
+  h+=`<button class="bp" onclick="s2Copy()">📋 COPIER LE RÉCAPITULATIF</button>`;
+  document.getElementById('s2sBody').innerHTML=h;
+}
+
+window.__s2=true;
 </script>
 </body>
 </html>
