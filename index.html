@@ -4239,7 +4239,7 @@ function s2Render(){
   const dl=lgDays(S.butoir);
   document.getElementById('s2Nom').innerHTML=hx(ev.nom)+' — '+fmtS(ev.date)+(c.tid!==CU.id?`<br>Inscription de : <b>${hx(fullName(c.tid))}</b>`:'')+(S.butoir?`<br>⏳ Avant le <b>${fmtS(S.butoir)}</b>${dl!==null&&dl<0?' — <b>clôturée</b>':''}`:'');
   if(c.linked){
-    body.innerHTML=`<div class="wst ok"><h4>✅ Déjà inscrit(e)</h4><div class="wd"><b>${hx(getMN(c.linked))}</b> vous a ajouté(e) comme accompagnant : transport, repas et nuits sont gérés dans son inscription. Vous n’avez rien à faire et vous n’êtes compté(e) <b>qu’une seule fois</b>.</div><button class="alt" onclick="s2Unlink()">Je préfère gérer mon inscription moi-même</button></div><button class="bp" onclick="cm('mS2')">OK</button>`;
+    body.innerHTML=`<div class="wst ok"><h4>✅ Déjà inscrit(e)</h4><div class="wd"><b>${hx(getMN(c.linked))}</b> vous a ajouté(e) comme accompagnant : transport, repas et nuits sont gérés dans son inscription. Vous n’avez rien à faire et vous n’êtes compté(e) <b>qu’une seule fois</b>.</div><button class="alt" onclick="s2Unlink()">${c.tid===CU.id?'Je préfère gérer mon inscription moi-même':'Détacher et gérer son inscription séparément'}</button></div><button class="bp" onclick="cm('mS2')">OK</button>`;
     return;
   }
   const rad=(k,arr,cur)=>arr.map(([v,l])=>`<label class="s2r"><input type="radio" name="s2${k}" value="${hx(v)}" ${v===cur?'checked':''} onchange="s2S('${k}',this.value)"><span>${l}</span></label>`).join('');
@@ -4313,9 +4313,9 @@ window.s2Save=async()=>{
   const R0={...(ev.s2r||{})};delete R0[c.tid];
   const x=s2Calc({...ev,s2r:R0,participations:{...(ev.participations||{}),[c.tid]:'x'}});
   const mine=[{nu:c.nu,rp:c.rp},...c.acc.map(a=>({nu:a.nu,rp:a.rp||{}}))];
-  if(S.heb&&S.heb.cap&&x.hebP+mine.filter(p=>p.nu>0).length>S.heb.cap){showT('Hébergement complet : il reste '+Math.max(0,S.heb.cap-x.hebP)+' couchage(s).');return;}
+  if(S.heb&&S.heb.cap&&x.hebP+mine.filter(p=>p.nu>0).length>S.heb.cap&&!canAssign(ev)){showT('Hébergement complet : il reste '+Math.max(0,S.heb.cap-x.hebP)+' couchage(s).');return;}
   const rc=S.rep&&S.rep.cap;
-  if(rc)for(const[k,,lb]of S2_RP){const n=mine.filter(p=>(+(p.rp||{})[k]||0)>0).length;if(n&&x.repP[k].p+n>rc){showT(lb+' : complet (il reste '+Math.max(0,rc-x.repP[k].p)+' place(s)).');return;}}
+  if(rc)for(const[k,,lb]of S2_RP){const n=mine.filter(p=>(+(p.rp||{})[k]||0)>0).length;if(n&&x.repP[k].p+n>rc&&!canAssign(ev)){showT(lb+' : complet (il reste '+Math.max(0,rc-x.repP[k].p)+' place(s)).');return;}}
   const rec={d:c.d,tr:c.tr||'na'};
   if(c.nu>0)rec.nu=c.nu;
   const rp={};Object.keys(c.rp).forEach(k=>{if(+c.rp[k]>0)rp[k]=+c.rp[k];});if(Object.keys(rp).length)rec.rp=rp;
@@ -4373,7 +4373,7 @@ function s2Ban(ev){
   let st=`👥 <b>${x.persons.length}</b> inscrit${x.persons.length>1?'s':''}`;
   if(x.al.cars.length||x.re.cars.length)st+=` · 🚗 places libres : aller <b>${x.al.free}</b> / retour <b>${x.re.free}</b>`;
   let pyH='',rlH='';
-  if(CU&&x.regs.includes(CU.id)){const due=x.persons.filter(p=>p.reg===CU.id).reduce((s,p)=>s+p.cost,0),pd=+((ev.s2pay||{})[CU.id])||0;if(due>0)pyH=`<div style="margin-top:4px;">💶 À régler : <b>${rsE(due)}</b> — ${pd>=due?'payé ✅':'en attente'}</div>`;}
+  if(CU&&x.regs.includes(CU.id)){const r=s2PayInfo(ev,x).rows[CU.id]||{due:0,paid:0};if(r.due>0)pyH=`<div style="margin-top:4px;">💶 À régler : <b>${rsE(r.due)}</b> — ${r.paid>=r.due?'payé ✅':(r.paid>0?'reçu '+rsE(r.paid)+', reste '+rsE(r.due-r.paid):'en attente')}</div>`;}
   if(CU&&canAssign(ev)){const T=s2Stats(ev);if(T.al.length)rlH=`<div class="spwarn" style="margin-top:6px;font-size:11px;">⚠️ ${hx(T.al[0])}${T.al.length>1?' (+'+(T.al.length-1)+')':''} <button class="spcb" onclick="eaOpen('${ev.id}')">⏰ Relance</button></div>`;}
   return`<div class="spcban"><div class="spct">⭐ SORTIE SPÉCIALE${when}</div><div>${L.join('<br>')}</div><div style="margin-top:4px;">${st}</div>${CU?(done?`<button class="spcb" onclick="s2Open('${ev.id}','${CU.id}','${mp==='benev'?'benev':'oui'}')">✏️ Modifier mon inscription</button>`:'<div style="margin-top:4px;">👇 <b>Touchez « Je participe »</b> ci-dessous : le formulaire s’ouvre.</div>'):''}<button class="spcb" style="background:#fff;color:#4a3600;" onclick="s2Sum('${ev.id}')">📋 Récapitulatif</button><button class="spcb" style="background:#fff;color:#4a3600;" onclick="shareEv('${ev.id}')">🔗 Partager le lien</button>${pyH}${rlH}</div>`;
 }
@@ -4428,8 +4428,9 @@ function s2SumRender(){
   const it=(S.rep&&S.rep.items)||{};
   if(S.rep)h+=blk('🍽️ Repas',S2_RP.filter(([k])=>it[k]).map(([k,ic,lb])=>`<div class="s2l"><span>${ic} ${lb}</span><span><b>${x.repP[k].q}</b> repas · ${x.repP[k].p} pers.${S.rep.cap?' / '+S.rep.cap:''}</span></div>`).join(''));
   const L=s2Lines(ev,x.persons).filter(l=>l.q>0);
-  h+=blk('💶 Coûts',L.length?L.map(l=>`<div class="s2l"><span>${l.l} × ${l.q}</span><span>${rsE(l.q*l.p)}</span></div>`).join('')+`<div class="s2l"><b>Total</b><b>${rsE(x.total)}</b></div>`+(adm?(()=>{const pi=s2PayInfo(ev,x);return`<div class="s2l"><span>Encaissé</span><b>${rsE(pi.paid)}</b></div><div class="s2l"><span>Reste à encaisser</span><b>${rsE(pi.due-pi.paid)}</b></div>`;})():''):'<div class="wd">Aucun coût.</div>');
-  h+=blk('🧑‍🤝‍🧑 Personnes',x.persons.length?x.persons.map(p=>`<div class="s2l"><span>${p.acc?'↳ ':''}<b>${hx(p.name)}</b>${p.guest?' <small>(invité)</small>':''} · ${p.d==='none'?'sans vélo':(DISC[p.d]?DISC[p.d].i+' ':'')+hx(p.d)}${p.nu?' · 🛏️'+p.nu:''}${S2_RP.map(([k,ic])=>(+(p.rp||{})[k]||0)>0?' · '+ic+p.rp[k]:'').join('')}</span><span>${p.cost>0?rsE(p.cost):''}${adm&&!p.acc?` <label class="s2pay"><input type="checkbox" ${(+((ev.s2pay||{})[p.reg])||0)>=x.persons.filter(q=>q.reg===p.reg).reduce((a,q)=>a+q.cost,0)?'checked':''} onchange="s2Pay('${p.reg}',this.checked)"> payé</label> <button class="be" onclick="s2Open('${ev.id}','${p.reg}','${(ev.participations||{})[p.reg]==='benev'?'benev':'oui'}')" aria-label="Modifier">✏️</button><button class="bd" onclick="s2Rm('${p.reg}')" aria-label="Retirer">🗑</button>`:''}</span></div>`).join(''):'<div class="wd">Personne pour le moment.</div>');
+  h+=blk('💶 Coûts',L.length?L.map(l=>`<div class="s2l"><span>${l.l} × ${l.q}</span><span>${rsE(l.q*l.p)}</span></div>`).join('')+`<div class="s2l"><b>Total</b><b>${rsE(x.total)}</b></div>`:'<div class="wd">Aucun coût.</div>');
+  h+=blk('🧑‍🤝‍🧑 Personnes',x.persons.length?x.persons.map(p=>`<div class="s2l"><span>${p.acc?'↳ ':''}<b>${hx(p.name)}</b>${p.guest?' <small>(invité)</small>':''} · ${p.d==='none'?'sans vélo':(DISC[p.d]?DISC[p.d].i+' ':'')+hx(p.d)}${p.nu?' · 🛏️'+p.nu:''}${S2_RP.map(([k,ic])=>(+(p.rp||{})[k]||0)>0?' · '+ic+p.rp[k]:'').join('')}</span><span>${p.cost>0?rsE(p.cost):''}${adm&&p.acc?` <button class="be" onclick="s2Open('${ev.id}','${p.reg}','${(ev.participations||{})[p.reg]==='benev'?'benev':'oui'}')" aria-label="Modifier">✏️</button>`:''}${adm&&!p.acc?` <button class="be" onclick="s2Open('${ev.id}','${p.reg}','${(ev.participations||{})[p.reg]==='benev'?'benev':'oui'}')" aria-label="Modifier">✏️</button><button class="bd" onclick="s2Rm('${p.reg}')" aria-label="Retirer">🗑</button>`:''}</span></div>`).join(''):'<div class="wd">Personne pour le moment.</div>');
+  if(adm)h+=s2AdminBlocks(ev,x);
   const dbl=Object.keys(R).filter(id=>x.lk[id]);
   if(dbl.length)h+=blk('ℹ️ Doublons évités',`<div class="wd">${dbl.map(id=>hx(getMN(id))+' est compté(e) avec '+hx(getMN(x.lk[id]))).join('<br>')} (une seule fois).</div>`);
   h+=`<button class="bp" onclick="s2Copy()">📋 COPIER LE RÉCAPITULATIF</button>`;
@@ -4499,18 +4500,6 @@ window.s2Preset=k=>{
   S2_RP.forEach(([x])=>{g('evS2R-'+x).checked=!!(P.rep&&P.rep[x]);if(P.rep&&P.rep[x])g('evS2N-'+x).value=P.rep[x];});
   s2Tog();showT('Modèle appliqué : ajustez les prix et la date limite.');
 };
-// ----- paiements (une case par inscription, accompagnants inclus)
-window.s2Pay=async(reg,on)=>{
-  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
-  const x=s2Calc(ev),due=x.persons.filter(p=>p.reg===reg).reduce((a,p)=>a+p.cost,0);
-  const pay={...(ev.s2pay||{})};if(on)pay[reg]=due;else delete pay[reg];
-  await evWrite(ev,{s2pay:Object.keys(pay).length?pay:null});
-};
-function s2PayInfo(ev,x){
-  const pay=ev.s2pay||{};let due=0,paid=0;const un=[];
-  x.regs.forEach(id=>{const d=x.persons.filter(p=>p.reg===id).reduce((a,p)=>a+p.cost,0);due+=d;const q=+pay[id]||0;paid+=Math.min(q,d);if(d>0&&q<d)un.push({id,d:d-q});});
-  return{due,paid,un,pay};
-}
 // ----- relance et message organisateurs pour les sorties spéciales
 function s2Stats(ev){
   const x=s2Calc(ev),P=ev.participations||{},pi=s2PayInfo(ev,x),days=lgDays(ev.s2.butoir);
@@ -4561,6 +4550,73 @@ eaBuild=function(){
   document.getElementById('eaHint').textContent=eaM==='org'?'Message privé : contient les noms et les montants. À envoyer aux organisateurs seulement.':'Modifiez le texte librement avant de l’envoyer.';
 };
 window.eaBuild=eaBuild;
+
+// ----- paiements par type de frais
+const S2_CAT={ins:'🚴 Inscription',heb:'🛏️ Hébergement',pdj:'☕ Petit-déjeuner',dej:'🍽️ Déjeuner',din:'🍷 Dîner'};
+const S2_CK=Object.keys(S2_CAT);
+function s2PCat(ev,p){
+  const S=ev.s2||{},c={ins:0,heb:0,pdj:0,dej:0,din:0},fm=evFml(ev).find(x=>x.d===p.d);
+  if(fm&&fm.tarif!=null&&s2Bike(p.d))c.ins=+fm.tarif;
+  if(S.heb)c.heb=(+p.nu||0)*(+S.heb.prix||0);
+  const it=(S.rep&&S.rep.items)||{};S2_RP.forEach(([k])=>{if(it[k])c[k]=(+(p.rp||{})[k]||0)*(+it[k].prix||0);});
+  return c;
+}
+function s2PayInfo(ev,x){
+  const pay=ev.s2pay||{},cat={};S2_CK.forEach(k=>{cat[k]={due:0,paid:0};});
+  let due=0,paid=0;const un=[],rows={};
+  x.regs.forEach(id=>{
+    const d={};S2_CK.forEach(k=>{d[k]=0;});
+    x.persons.filter(p=>p.reg===id).forEach(p=>{const c=s2PCat(ev,p);S2_CK.forEach(k=>{d[k]+=c[k];});});
+    const pr=pay[id];let rd=0,rp=0;const line={};
+    S2_CK.forEach(k=>{
+      let q=0;if(typeof pr==='number')q=d[k];else if(pr&&pr[k]!=null)q=+pr[k]||0;
+      const pd=Math.min(q,d[k]);cat[k].due+=d[k];cat[k].paid+=pd;rd+=d[k];rp+=pd;line[k]={due:d[k],paid:pd};
+    });
+    due+=rd;paid+=rp;rows[id]={line,due:rd,paid:rp};
+    if(rd-rp>0.004)un.push({id,d:rd-rp});
+  });
+  return{due,paid,un,cat,rows};
+}
+window.s2Pay=async(reg,k,on)=>{
+  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
+  const pi=s2PayInfo(ev,s2Calc(ev)),row=(pi.rows[reg]||{}).line||{};
+  const old=(ev.s2pay||{})[reg];
+  let cur={};
+  if(typeof old==='number')S2_CK.forEach(c=>{if(row[c]&&row[c].due>0)cur[c]=row[c].due;});else if(old&&typeof old==='object')cur={...old};
+  (k==='all'?S2_CK:[k]).forEach(c=>{if(on){if(row[c]&&row[c].due>0)cur[c]=row[c].due;}else delete cur[c];});
+  const pay={...(ev.s2pay||{})};
+  if(Object.keys(cur).length)pay[reg]=cur;else delete pay[reg];
+  await evWrite(ev,JSON.parse(JSON.stringify({s2pay:Object.keys(pay).length?pay:null})));
+};
+window.s2AddReg=()=>{
+  const ev=EVs.find(e=>e.id===s2sId),id=document.getElementById('s2AdmM').value;
+  if(!ev||!canAssign(ev)||!id)return;
+  s2Open(ev.id,id,'oui');
+};
+window.s2Detach=async(mid)=>{
+  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
+  const q=JSON.parse(JSON.stringify(ev.s2r||{}));
+  Object.keys(q).forEach(id=>{if(q[id].acc){q[id].acc=s2Arr(q[id].acc).filter(a=>a.m!==mid);if(!q[id].acc.length)delete q[id].acc;}});
+  await evWrite(ev,{s2r:Object.keys(q).length?q:null});showT('Détaché : '+getMN(mid)+' peut maintenant être inscrit séparément.');
+};
+function s2AdminBlocks(ev,x){
+  const pi=s2PayInfo(ev,x),R=ev.s2r||{},P=ev.participations||{};let h='';
+  const cats=S2_CK.filter(k=>pi.cat[k].due>0);
+  const blk=(t,b)=>`<div class="wst"><h4>${t}</h4>${b}</div>`;
+  if(cats.length){
+    h+=blk('💶 Suivi des paiements',
+      cats.map(k=>`<div class="s2l"><span>${S2_CAT[k]}</span><span>dû ${rsE(pi.cat[k].due)} · encaissé <b>${rsE(pi.cat[k].paid)}</b> · reste <b>${rsE(pi.cat[k].due-pi.cat[k].paid)}</b></span></div>`).join('')+
+      `<div class="s2l"><b>Total</b><b>dû ${rsE(pi.due)} · encaissé ${rsE(pi.paid)} · reste ${rsE(pi.due-pi.paid)}</b></div>`+
+      x.regs.filter(id=>pi.rows[id].due>0).map(id=>{const r=pi.rows[id];return`<div class="s2a"><div style="display:flex;justify-content:space-between;align-items:center;"><b>${hx(getMN(id))}</b><button type="button" class="be" onclick="s2Pay('${id}','all',${r.paid<r.due})">${r.paid<r.due?'✅ Tout payé':'↩️ Annuler'}</button></div>${cats.filter(k=>r.line[k].due>0).map(k=>`<label class="s2pay" style="display:block;margin:2px 0;"><input type="checkbox" ${r.line[k].paid>=r.line[k].due?'checked':''} onchange="s2Pay('${id}','${k}',this.checked)"> ${S2_CAT[k]} : ${rsE(r.line[k].due)}${r.line[k].paid>0&&r.line[k].paid<r.line[k].due?' (reçu '+rsE(r.line[k].paid)+')':''}</label>`).join('')}</div>`;}).join(''));
+  }
+  const no=Object.keys(P).filter(id=>(P[id]==='oui'||P[id]==='benev')&&!R[id]&&!x.lk[id]);
+  if(no.length)h+=blk('⚠️ Participants sans détail',`<div class="wd">Ils ont répondu « je participe » mais n’ont pas rempli leurs options.</div>`+no.map(id=>`<div class="s2l"><span>${hx(getMN(id))}</span><button type="button" class="be" onclick="s2Open('${ev.id}','${id}','${P[id]}')">✏️ Remplir</button></div>`).join(''));
+  const mem=MEs.filter(m=>!R[m.id]&&!x.lk[m.id]&&!no.includes(m.id)).sort((a,b)=>getMN(a.id).localeCompare(getMN(b.id)));
+  h+=blk('➕ Inscrire un membre',`<div class="frow"><div class="fs"><select class="fi" id="s2AdmM"><option value="">Choisir un membre…</option>${mem.map(m=>`<option value="${m.id}">${hx(getMN(m.id))}</option>`).join('')}</select></div><button type="button" class="be" onclick="s2AddReg()">Inscrire</button></div>`);
+  const lk=Object.keys(x.lk);
+  if(lk.length)h+=blk('🔗 Membres rattachés à un autre',lk.map(id=>`<div class="s2l"><span>${hx(getMN(id))} <small>avec ${hx(getMN(x.lk[id]))}</small></span><button type="button" class="be" onclick="s2Detach('${id}')">✂️ Détacher</button></div>`).join(''));
+  return h;
+}
 
 window.__s2=true;
 </script>
