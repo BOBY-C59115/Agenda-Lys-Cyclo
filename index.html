@@ -72,7 +72,7 @@ nav::-webkit-scrollbar{display:none;}
 }
 .dash-btn:hover{background:var(--bh);border-color:var(--j);transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,.3);}
 .dash-btn:active{transform:scale(.96);}
-.dash-icon{font-size:28px;line-height:1;}
+.dash-icon{font-size:28px;line-height:1;color:var(--P);display:flex;justify-content:center;margin-bottom:4px;}.dash-sup .dash-icon,.dash-add .dash-icon{color:inherit;}
 .dash-label{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--t);line-height:1.2;}
 .dash-sub{font-size:9px;color:var(--td);margin-top:1px;}
 .dash-btn{min-width:0;}.dash-label,.dash-sub{max-width:100%;overflow-wrap:break-word;}
@@ -2350,17 +2350,18 @@ function renderDashboard(){
   const T=isoL(new Date());
   const barAlerts=nextBarDays(6).filter(ds=>BSs[ds]!==false&&!BAs[ds]?.b1&&!BAs[ds]?.b2).length;
   const b=[
-    ['','Agenda','Liste, recherche',"sv('agenda',1)",'',0],
-    ['','Bar',isA?'Gérer le bar':'M’inscrire',"sv('bar',3)",'',isA?barAlerts:0],
-    ...(isA?[['','Membres','Annuaire du club',"sv('membres',9)",'',0],['','Stats','Statistiques',"sv('stats',9)",'',0]]:[]),
-    ['','Boissons','Commander au bar',"openBarApp()",'',0],
-    ['','Profil','Mes informations',"sv('profil',9)",'',0]];
-  if(isA){b.push(['','Com','Posts réseaux',"openCom()",'dash-sup',0]);b.push(['','Créer','Nouvel évènement',"openCreate()",'dash-add',0]);b.push(['','Admin','Évènements, membres, bar',"sv('admin',7)",'dash-sup',0]);}
+    [ICO('agenda'),'Agenda','Liste, recherche',"sv('agenda',1)",'',0],
+    [ICO('bar'),'Bar',isA?'Gérer le bar':'M’inscrire',"sv('bar',3)",'',isA?barAlerts:0],
+    ...(isA?[[ICO('membres'),'Membres','Annuaire du club',"sv('membres',9)",'',0],[ICO('stats'),'Stats','Statistiques',"sv('stats',9)",'',0]]:[]),
+    [ICO('boissons'),'Boissons','Commander au bar',"openBarApp()",'',0],
+    [ICO('profil'),'Profil','Mes informations',"sv('profil',9)",'',0]];
+  if(isA){b.push([ICO('com'),'Com','Posts réseaux',"openCom()",'dash-sup',0]);b.push([ICO('creer'),'Créer','Nouvel évènement',"openCreate()",'dash-add',0]);b.push([ICO('admin'),'Admin','Évènements, membres, bar',"sv('admin',7)",'dash-sup',0]);}
   grid.innerHTML=b.map(([i,l,s,fn,c,n])=>`<div class="dash-btn ${c}" onclick="${fn}">${n>0?`<div class="dash-badge">${n}</div>`:''}<div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
 }
+function ICO(k){const P={"agenda": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "bar": "<path d=\"M5 3h14l-2 9a5 5 0 0 1-10 0z\"/><path d=\"M12 17v4M8 21h8\"/>", "membres": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.6-4 3.2-6 6.5-6s5.9 2 6.5 6\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M17 14c2.6.2 4.2 2 4.5 5\"/>", "stats": "<path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/>", "boissons": "<path d=\"M7 3h10l-1 18H8z\"/><path d=\"M7.5 9h9\"/>", "profil": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c.8-4.5 4-7 8-7s7.2 2.5 8 7\"/>", "com": "<path d=\"M4 5h16v11H9l-5 4z\"/>", "creer": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v8M8 12h8\"/>", "admin": "<path d=\"M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z\"/><path d=\"M9 12l2 2 4-4\"/>", "avis": "<path d=\"M12 3a6 6 0 0 0-3.5 11c.7.6 1 1.3 1 2h5c0-.7.3-1.4 1-2A6 6 0 0 0 12 3z\"/><path d=\"M10 20h4\"/>"};return '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(P[k]||'')+'</svg>';}
 function renderPlus(){
   const g=document.getElementById('plusGrid');if(!g)return;
-  g.innerHTML=[...(isAdm()?[['','Membres','Annuaire du club',"sv('membres',9)"],['','Stats','Statistiques',"sv('stats',9)"]]:[]),['','Profil','Mes informations',"sv('profil',9)"],['','Boissons','Commander au bar',"openBarApp()"],['','Mon avis','Idée ou souci',"avisOpen()"]].map(([i,l,s,fn])=>`<div class="dash-btn" onclick="${fn}"><div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
+  g.innerHTML=[...(isAdm()?[[ICO('membres'),'Membres','Annuaire du club',"sv('membres',9)"],[ICO('stats'),'Stats','Statistiques',"sv('stats',9)"]]:[]),[ICO('profil'),'Profil','Mes informations',"sv('profil',9)"],[ICO('boissons'),'Boissons','Commander au bar',"openBarApp()"],[ICO('avis'),'Mon avis','Idée ou souci',"avisOpen()"]].map(([i,l,s,fn])=>`<div class="dash-btn" onclick="${fn}"><div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
 }
 
 
