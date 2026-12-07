@@ -596,6 +596,7 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
       <button class="admtile" onclick="admGo('avis')"><span class="admti">💡</span><span class="admtx"><span class="admtt">Avis et amélioration</span><span class="admts" id="admSubA"></span></span><span class="admar">›</span></button>
       <button class="admtile" onclick="admGo('bar')"><span class="admti">🍺</span><span class="admtx"><span class="admtt">Gestion du bar</span><span class="admts" id="admSubB"></span></span><span class="admar">›</span></button>
       <button class="admtile" onclick="admGo('events')"><span class="admti">📅</span><span class="admtx"><span class="admtt">Gestion des évènements</span><span class="admts" id="admSubE"></span></span><span class="admar">›</span></button>
+      <button class="admtile" id="admTileD" style="display:none" onclick="admGo('design')"><span class="admti">🎨</span><span class="admtx"><span class="admtt">Design</span><span class="admts">Couleurs, icônes, message d'accueil</span></span><span class="admar">›</span></button>
     </div>
     <div class="adang"><div class="ast" style="color:var(--R);">⚠️ Zone Danger</div><div class="imp-note" style="margin-top:0;">Supprime tous les évènements <b>et</b> toutes les inscriptions de bénévoles du bar.</div><button class="bd" style="width:100%;" onclick="confReset()">Réinitialiser évènements et bar</button></div>
   </div>
@@ -620,6 +621,10 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
     <div class="ast" style="color:var(--P);"><span>👑 Membres &amp; Rôles</span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="bv2btn" id="dupBtn" style="font-size:10px;padding:4px 9px;" onclick="dupOpen()">🧹 Doublons</button><button class="bv2btn" style="font-size:10px;padding:4px 9px;" onclick="exportMembersExcel()">📊 Export Excel</button><button class="bv2btn" style="font-size:10px;padding:4px 9px;" onclick="openNewMem()">＋ Nouveau membre</button></div></div>
     <div id="admMem"></div>
   </div>
+  </div>
+  <div id="admSecD" class="admsec" style="display:none">
+    <div class="admhd"><button class="be" onclick="admGo('home')">← Retour</button><span>🎨 Design</span></div>
+    <div id="desBody"></div>
   </div>
   <div id="admSecE" class="admsec" style="display:none">
     <div class="admhd"><button class="be" onclick="admGo('home')">← Retour</button><span>📅 Gestion des évènements</span></div>
@@ -978,6 +983,7 @@ const RL = {
 // ═══ STATE ═══
 let CU=null, EVs=[], EVraw=[], CFG=null, MEs=[], BAs={}, BSs={};
 let calY,calM,accCalY,accCalM,accSelDate=null,curFilter='tous',evImgD=null,editEvId=null,fgCode=null;
+var DESG={};function DI(k,d){return (DESG.ic&&DESG.ic[k])||d;}
 const isSup=()=>CU?.role==='superviseur';
 const isAdm=()=>CU?.role==='admin'||isSup();
 const canMgEv=()=>isAdm();
@@ -1038,6 +1044,7 @@ async function initFirebase(){
   });
 
   // Paramètres des sorties club automatiques
+  onValue(ref(db,'config/design'),snap=>{const v=snap.exists()?snap.val():{};try{localStorage.setItem('lc_design',JSON.stringify(v));}catch(e){}if(!document.getElementById('admSecD')||document.getElementById('admSecD').style.display==='none')desApply(v);},()=>{});
   onValue(ref(db,'config/clubSorties'),snap=>{CFG=snap.exists()?snap.val():null;rebuildEVs();refreshAll();},()=>{});
 
   // Écouter le bar en temps réel
@@ -2348,17 +2355,17 @@ function renderDashboard(){
   const T=isoL(new Date());
   const barAlerts=nextBarDays(6).filter(ds=>BSs[ds]!==false&&!BAs[ds]?.b1&&!BAs[ds]?.b2).length;
   const b=[
-    ['📅','Agenda','Liste, recherche',"sv('agenda',1)",'',0],
-    ['🍺','Bar',isA?'Gérer le bar':'M’inscrire',"sv('bar',3)",'',isA?barAlerts:0],
-    ...(isA?[['👥','Membres','Annuaire du club',"sv('membres',9)",'',0],['📊','Stats','Statistiques',"sv('stats',9)",'',0]]:[]),
-    ['🍻','Boissons','Commander au bar',"openBarApp()",'',0],
-    ['👤','Profil','Mes informations',"sv('profil',9)",'',0]];
-  if(isA){b.push(['📣','Com','Posts réseaux',"openCom()",'dash-sup',0]);b.push(['➕','Créer','Nouvel évènement',"openCreate()",'dash-add',0]);b.push(['⚙️','Admin','Évènements, membres, bar',"sv('admin',7)",'dash-sup',0]);}
+    [DI('agenda','📅'),'Agenda','Liste, recherche',"sv('agenda',1)",'',0],
+    [DI('bar','🍺'),'Bar',isA?'Gérer le bar':'M’inscrire',"sv('bar',3)",'',isA?barAlerts:0],
+    ...(isA?[[DI('membres','👥'),'Membres','Annuaire du club',"sv('membres',9)",'',0],[DI('stats','📊'),'Stats','Statistiques',"sv('stats',9)",'',0]]:[]),
+    [DI('boissons','🍻'),'Boissons','Commander au bar',"openBarApp()",'',0],
+    [DI('profil','👤'),'Profil','Mes informations',"sv('profil',9)",'',0]];
+  if(isA){b.push([DI('com','📣'),'Com','Posts réseaux',"openCom()",'dash-sup',0]);b.push([DI('creer','➕'),'Créer','Nouvel évènement',"openCreate()",'dash-add',0]);b.push([DI('admin','⚙️'),'Admin','Évènements, membres, bar',"sv('admin',7)",'dash-sup',0]);}
   grid.innerHTML=b.map(([i,l,s,fn,c,n])=>`<div class="dash-btn ${c}" onclick="${fn}">${n>0?`<div class="dash-badge">${n}</div>`:''}<div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
 }
 function renderPlus(){
   const g=document.getElementById('plusGrid');if(!g)return;
-  g.innerHTML=[...(isAdm()?[['👥','Membres','Annuaire du club',"sv('membres',9)"],['📊','Stats','Statistiques',"sv('stats',9)"]]:[]),['👤','Profil','Mes informations',"sv('profil',9)"],['🍻','Boissons','Commander au bar',"openBarApp()"],['💡','Mon avis','Idée ou souci',"avisOpen()"]].map(([i,l,s,fn])=>`<div class="dash-btn" onclick="${fn}"><div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
+  g.innerHTML=[...(isAdm()?[[DI('membres','👥'),'Membres','Annuaire du club',"sv('membres',9)"],[DI('stats','📊'),'Stats','Statistiques',"sv('stats',9)"]]:[]),[DI('profil','👤'),'Profil','Mes informations',"sv('profil',9)"],[DI('boissons','🍻'),'Boissons','Commander au bar',"openBarApp()"],[DI('avis','💡'),'Mon avis','Idée ou souci',"avisOpen()"]].map(([i,l,s,fn])=>`<div class="dash-btn" onclick="${fn}"><div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
 }
 
 
@@ -4802,6 +4809,58 @@ function renderMyNext(){
   const L=EVs.filter(e=>e.date>=T&&['oui','benev'].includes((e.participations||{})[CU.id])).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8);
   h.innerHTML='<div class="card"><div style="font-weight:700;font-size:13px;margin-bottom:5px;">Mes prochaines sorties</div>'+(L.length?L.map(e=>'<div class="s2l"><span>'+fmtS(e.date)+' · '+hx(e.nom)+(e.s2?' <small>(sortie spéciale)</small>':'')+'</span><span>'+((e.participations||{})[CU.id]==='benev'?'Bénévole':'Participe')+'</span></div>').join(''):'<div class="hint">Vous n’êtes inscrit(e) à aucune sortie pour le moment.</div>')+'</div>';
 }
+
+// ═══ DESIGN : réglages d'apparence modifiables par le superviseur ═══
+const DES_IC=[['nav0','Barre du haut : Accueil','🏠'],['nav1','Barre du haut : Agenda','📅'],['nav3','Barre du haut : Bar','🍺'],['nav9','Barre du haut : Plus','➕'],['nav7','Barre du haut : Admin','⚙️'],
+['agenda','Tuile Agenda','📅'],['bar','Tuile Bar','🍺'],['membres','Tuile Membres','👥'],['stats','Tuile Stats','📊'],['boissons','Tuile Boissons','🍻'],['profil','Tuile Profil','👤'],['com','Tuile Com','📣'],['creer','Tuile Créer','➕'],['admin','Tuile Admin','⚙️'],['avis','Tuile Mon avis','💡'],
+['am0','Admin : Membres','👥'],['am1','Admin : Bilan de saison','🏆'],['am2','Admin : Bilan appli','📈'],['am3','Admin : Avis','💡'],['am4','Admin : Bar','🍺'],['am5','Admin : Évènements','📅']];
+const DES_PAL=['🏠','📅','🍺','🍻','➕','⚙️','👥','👤','📊','📈','🏆','💡','📣','🚴','🚵','🏔️','🍽️','🛏️','🚗','📍','⭐','❤️','🔔','📝','✅','🎉','🔧','📞'];
+const DES_COL={j:'#0a52c2',P:'#6d28a8',b:'#e6f0fc'};
+let desDraft=null,desFocus=null;
+function desShade(hex,f){const n=parseInt(hex.slice(1),16);const c=i=>Math.max(0,Math.min(255,Math.round(((n>>i)&255)*f)));return '#'+[16,8,0].map(i=>c(i).toString(16).padStart(2,'0')).join('');}
+function desApply(d){
+  d=d||{};DESG=d;
+  const r=document.documentElement.style,col=d.col||{};
+  const ok=h=>/^#[0-9a-f]{6}$/i.test(h||'');
+  ['j','P','b'].forEach(k=>{});
+  if(ok(col.j)){r.setProperty('--j',col.j);r.setProperty('--jd',desShade(col.j,.72));const n=parseInt(col.j.slice(1),16);r.setProperty('--jg','rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+',.10)');}else{['--j','--jd','--jg'].forEach(p=>r.removeProperty(p));}
+  if(ok(col.P))r.setProperty('--P',col.P);else r.removeProperty('--P');
+  if(ok(col.b)){r.setProperty('--b',col.b);r.setProperty('--bm',desShade(col.b,1));}else{r.removeProperty('--b');r.removeProperty('--bm');}
+  const ic=d.ic||{};
+  [['nav0','nav0'],['nav1','nav1'],['nav3','nav3'],['nav9','nav9'],['nav7','nav7']].forEach(([k,id])=>{const e=document.querySelector('#'+id+' .ni');if(e&&DES_IC.find(x=>x[0]===k))e.textContent=ic[k]||DES_IC.find(x=>x[0]===k)[2];});
+  document.querySelectorAll('.admtile .admti').forEach((e,i)=>{const k='am'+i,df=DES_IC.find(x=>x[0]===k);if(df)e.textContent=ic[k]||df[2];});
+  let m=document.getElementById('desMsg');
+  if(!m){const wb=document.querySelector('#view-accueil .wb');if(wb){m=document.createElement('div');m.id='desMsg';m.style.cssText='margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--jg);border:1px solid var(--j);color:var(--t);font-size:13px;line-height:1.4;white-space:pre-wrap;';wb.after(m);}}
+  if(m){const t=String(d.msg||'').trim();m.textContent=t;m.style.display=t?'':'none';}
+  try{refreshAll();}catch(e){}
+}
+function desFull(){return {col:{...(desDraft.col||{})},ic:{...(desDraft.ic||{})},msg:desDraft.msg||''};}
+window.desOpen=()=>{
+  desDraft=JSON.parse(JSON.stringify({col:DESG.col||{},ic:DESG.ic||{},msg:DESG.msg||''}));
+  const b=document.getElementById('desBody');if(!b)return;
+  const cv=k=>(desDraft.col&&desDraft.col[k])||DES_COL[k];
+  b.innerHTML='<div class="card" style="margin-bottom:10px;"><div style="font-weight:700;margin-bottom:6px;">Couleurs</div>'+
+   [['j','Couleur principale (boutons, menus)'],['P','Couleur secondaire (titres, accents)'],['b','Couleur de fond']].map(([k,l])=>'<label style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px;"><input type="color" value="'+cv(k)+'" oninput="desCol(\''+k+'\',this.value)" style="width:46px;height:34px;border:none;background:none;padding:0;"><span>'+l+'</span></label>').join('')+'</div>'+
+   '<div class="card" style="margin-bottom:10px;"><div style="font-weight:700;margin-bottom:4px;">Icônes</div><div style="font-size:12px;color:var(--td);margin-bottom:8px;">Touchez une case, puis une icône de la palette (ou tapez-en une vous-même).</div>'+
+   '<div id="desPal" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">'+DES_PAL.map(e=>'<button type="button" class="be" style="font-size:18px;padding:4px 7px;" onclick="desPick(\''+e+'\')">'+e+'</button>').join('')+'</div>'+
+   DES_IC.map(([k,l,df])=>'<label style="display:flex;align-items:center;gap:10px;margin:5px 0;font-size:13px;"><input id="desI_'+k+'" value="'+((desDraft.ic&&desDraft.ic[k])||df)+'" maxlength="6" onfocus="desFocus=\''+k+'\'" oninput="desIc(\''+k+'\',this.value)" style="width:56px;text-align:center;font-size:20px;padding:4px;border:1px solid var(--bb);border-radius:8px;"><span>'+l+'</span></label>').join('')+'</div>'+
+   '<div class="card" style="margin-bottom:10px;"><div style="font-weight:700;margin-bottom:4px;">Message d\'accueil</div><div style="font-size:12px;color:var(--td);margin-bottom:6px;">Affiché en haut de l\'Accueil pour tous (laisser vide pour ne rien afficher).</div><textarea id="desMsgI" rows="3" maxlength="300" oninput="desMsg(this.value)" style="width:100%;padding:8px;border:1px solid var(--bb);border-radius:8px;font-size:14px;">'+admEsc(desDraft.msg)+'</textarea></div>'+
+   '<button class="btn-primary" style="width:100%;margin-bottom:8px;" onclick="desSave()">Enregistrer pour tous les membres</button>'+
+   '<button class="be" style="width:100%;padding:10px;" onclick="desReset()">Revenir aux réglages d\'origine</button>'+
+   '<div style="font-size:11px;color:var(--td);margin-top:8px;">Les changements s\'affichent tout de suite chez vous (aperçu). Ils ne sont visibles des autres qu\'après « Enregistrer ».</div>';
+};
+window.desCol=(k,v)=>{desDraft.col=desDraft.col||{};desDraft.col[k]=v;desApply(desFull());};
+window.desIc=(k,v)=>{desDraft.ic=desDraft.ic||{};if(v.trim())desDraft.ic[k]=v.trim();else delete desDraft.ic[k];desApply(desFull());};
+window.desMsg=v=>{desDraft.msg=v;desApply(desFull());};
+window.desPick=e=>{if(!desFocus){showT('Touchez d\'abord la case à modifier.');return;}const i=document.getElementById('desI_'+desFocus);if(i){i.value=e;desIc(desFocus,e);}};
+window.desSave=async()=>{if(!isSup())return;try{await set(ref(db,'config/design'),desFull());showT('Design enregistré pour tous.');}catch(e){showT('Enregistrement impossible.');}};
+window.desReset=async()=>{if(!isSup())return;if(!confirm('Revenir au design d\'origine pour tous les membres ?'))return;try{await remove(ref(db,'config/design'));}catch(e){}desApply({});try{localStorage.removeItem('lc_design');}catch(e){}desOpen();showT('Design d\'origine rétabli.');};
+{const _ag=window.admGo;window.admGo=s=>{
+  const t=document.getElementById('admTileD');if(t)t.style.display=isSup()?'':'none';
+  const sD=document.getElementById('admSecD');
+  if(s==='design'){if(!isSup()){showT('Réservé au superviseur.');return;}_ag('home');document.getElementById('admHome').style.display='none';sD.style.display='';desOpen();return;}
+  if(sD)sD.style.display='none';_ag(s);if(t)t.style.display=isSup()?'':'none';};}
+try{const c=localStorage.getItem('lc_design');if(c)desApply(JSON.parse(c));}catch(e){}
 
 window.__s2=true;
 </script>
