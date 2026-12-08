@@ -3502,7 +3502,7 @@ const _rb2=rebuildEVs;rebuildEVs=function(){_rb2.apply(this,arguments);spLive();
 // ═══ ACCOMPAGNANTS, RDV DU CLUB, COMMUNES SANS VOITURE ═══
 const accOf=(ev,id)=>{const a=(ev.acc||{})[id];return Array.isArray(a)?a:(a?Object.values(a):[]);};
 function accTot(ev){return s2Guests(ev)+Object.keys(ev.acc||{}).reduce((t,id)=>t+((ev.participations||{})[id]==='oui'?accOf(ev,id).length:0),0);}
-function partAcc(ev,id){const a=accOf(ev,id).concat(s2AccOf(ev,id));if(!a.length)return'';return`<div class="paccs">↳ + ${a.map(x=>hx(x.n)+(x.t==='e'?' (enfant)':'')).join(', ')}</div>`;}
+function partAcc(ev,id){const a=(ev.s2?[]:accOf(ev,id)).concat(s2AccOf(ev,id));if(!a.length)return'';return`<div class="paccs">↳ + ${a.map(x=>hx(x.n)+(x.t==='e'?' (enfant)':'')).join(', ')}</div>`;}
 const rdvMi=ev=>(ev.rdvLieu||ev.rdvHeure)?`<span class="mi">🚩 RDV ${ev.rdvHeure?hx(ev.rdvHeure.replace(':','h'))+' ':''}${hx(ev.rdvLieu||'')}</span>`:'';
 let accEvId=null,accWho=null,accL=[];
 function accEnsure(){
@@ -3548,7 +3548,7 @@ window.lxFill=()=>{const d=document.getElementById('lxList');if(!d)return;const 
 window.showPart=id=>{
   const ev=EVs.find(e=>e.id===id);if(!ev)return;
   const P=ev.participations||{};
-  const grp=(k,t)=>{const ids=Object.keys(P).filter(i=>P[i]===k);if(!ids.length)return'';return`<div class="plg"><h4>${t} (${ids.length})</h4><div>${ids.map(i=>hx(getMN(i))+discTag(ev,i)+(k==='oui'?partAcc(ev,i)+(canAssign(ev)?` <a style="font-size:10px;cursor:pointer;" onclick="accOpen('${ev.id}','${i}')">✏️ accompagnants</a>`:''):'')).join('<br>')}</div></div>`;};
+  const grp=(k,t)=>{const ids=Object.keys(P).filter(i=>P[i]===k);if(!ids.length)return'';return`<div class="plg"><h4>${t} (${ids.length})</h4><div>${ids.map(i=>hx(getMN(i))+discTag(ev,i)+(k==='oui'?partAcc(ev,i)+(canAssign(ev)?` <a style="font-size:10px;cursor:pointer;" onclick="accOpen('${ev.id}','${i}')">✏️ ajouter un accompagnant</a>`:''):'')).join('<br>')}</div></div>`;};
   const rep=Object.keys(P).length,sr=Math.max(0,MEs.length-rep);
   document.getElementById('partNom').textContent=ev.nom+' — '+fmtS(ev.date)+(accTot(ev)?' · +'+accTot(ev)+' accompagnant'+(accTot(ev)>1?'s':''):'');
   document.getElementById('partBody').innerHTML=(grp('oui','✅ Participants')+grp('benev','🤝 Bénévoles')+grp('nsp','🤔 Peut-être')+grp('non','❌ Absents'))||'<div class="hint">Personne ne s’est encore inscrit.</div>';
@@ -4166,15 +4166,20 @@ function s2Calc(ev){
   const remCap=+S.rem||6;
   const leg=k=>{
     const trav=regs.filter(id=>(S2_LEG[R[id].tr]||[]).includes(k));
-    const cars=trav.filter(id=>R[id].car&&R[id].car.own).map(id=>{const r=R[id],c=r.car,ac=s2Arr(r.acc);return{id,name:getMN(id),cond:c.cond!==false,rem:!!c.rem,ph:+c.ph||0,pf:+c.pf||0,seats:(+c.ph||0)+(+c.pf||0),bikes:(+c.pv||0)+(c.rem?remCap:0),sUsed:ac.length,bUsed:ac.filter(a=>s2Bike(a.d)).length,ps:[]};});
+    const cars=trav.filter(id=>R[id].car&&R[id].car.own).map(id=>{const r=R[id],c=r.car,ac=s2Arr(r.acc);
+      const o={id,name:getMN(id),cond:c.cond!==false,rem:!!c.rem,ph:+c.ph||0,pf:+c.pf||0,seats:(+c.ph||0)+(+c.pf||0),bikes:(+c.pv||0)+(c.rem?remCap:0),d:r.d||'none',sUsed:ac.length,bUsed:(s2Bike(r.d)?1:0)+ac.filter(a=>s2Bike(a.d)).length,ps:[],occ:[]};
+      o.occ.push({id,name:o.name,role:'cond',d:r.d||'none',bike:s2Bike(r.d),m:id});
+      ac.forEach(a=>o.occ.push({name:a.m?getMN(a.m):(a.n||'?'),role:'acc',t:a.t==='e'?'e':'a',d:a.d||'none',bike:s2Bike(a.d),m:a.m||null,of:o.name}));
+      return o;});
     const unp=[];
     trav.filter(id=>!(R[id].car&&R[id].car.own)).forEach(id=>{
       const r=R[id],ac=s2Arr(r.acc),n=1+ac.length,b=(s2Bike(r.d)?1:0)+ac.filter(a=>s2Bike(a.d)).length,car=cars.find(c=>c.id===r.drv);
-      if(car){car.sUsed+=n;car.bUsed+=b;car.ps.push(id);}else unp.push({id,n,b});
+      if(car){car.sUsed+=n;car.bUsed+=b;car.ps.push(id);car.occ.push({id,name:getMN(id),role:'pas',d:r.d||'none',bike:s2Bike(r.d),m:id});ac.forEach(a=>car.occ.push({name:a.m?getMN(a.m):(a.n||'?'),role:'acc',t:a.t==='e'?'e':'a',d:a.d||'none',bike:s2Bike(a.d),m:a.m||null,of:getMN(id)}));}
+      else unp.push({id,n,b});
     });
     const seats=cars.reduce((a,c)=>a+c.seats,0),used=cars.reduce((a,c)=>a+c.sUsed,0),bikes=cars.reduce((a,c)=>a+c.bikes,0),bUsed=cars.reduce((a,c)=>a+c.bUsed,0);
     const unN=unp.reduce((a,x)=>a+x.n,0),unB=unp.reduce((a,x)=>a+x.b,0);
-    return{cars,unp,seats,used,free:seats-used,bikes,bUsed,bfree:bikes-bUsed,unN,unB,seatMiss:Math.max(0,unN-(seats-used)),bikeMiss:Math.max(0,unB-(bikes-bUsed)),n:trav.length};
+    return{cars,unp,seats,used,free:seats-used,bikes,bUsed,bfree:bikes-bUsed,unN,unB,seatMiss:Math.max(0,used+unN-seats),bikeMiss:Math.max(0,bUsed+unB-bikes),n:trav.length};
   };
   const hebP=persons.filter(p=>p.nu>0).length,repP={};
   S2_RP.forEach(([k])=>{repP[k]={p:persons.filter(p=>(+(p.rp||{})[k]||0)>0).length,q:persons.reduce((a,p)=>a+(+(p.rp||{})[k]||0),0)};});
@@ -4861,6 +4866,171 @@ window.desReset=async()=>{if(!isSup())return;if(!confirm('Revenir au design d\'o
   if(s==='design'){if(!isSup()){showT('Réservé au superviseur.');return;}_ag('home');document.getElementById('admHome').style.display='none';sD.style.display='';desOpen();return;}
   if(sD)sD.style.display='none';_ag(s);if(t)t.style.display=isSup()?'':'none';};}
 try{const c=localStorage.getItem('lc_design');if(c)desApply(JSON.parse(c));}catch(e){}
+
+// ═══ VOITURES : récapitulatif clair (qui avec qui), affectation proposée, doublons ═══
+function s2OccKm(ev,o){const c=ev.choix&&o.m&&ev.choix[o.m];return c&&c.p?' '+c.p+' km':'';}
+function s2Plan(ev,x,k){
+  const v=x[k],R=ev.s2r||{};
+  const cars=v.cars.map(c=>({id:c.id,name:c.name,free:c.seats-c.sUsed,bfree:c.bikes-c.bUsed,discs:new Set(c.occ.filter(o=>o.bike&&DISC[o.d]).map(o=>o.d))}));
+  const out=[],left=[];
+  v.unp.slice().sort((a,b)=>b.n-a.n).forEach(u=>{
+    const d=(R[u.id]||{}).d,bk=s2Bike(d);let best=null,bs=-1e9;
+    cars.forEach(c=>{
+      if(c.free<u.n)return;let sc=0;
+      if(!bk||c.discs.has(d))sc+=4;else if(!c.discs.size)sc+=2;else sc-=2;
+      if(c.bfree>=u.b)sc+=3;
+      sc-=(c.free-u.n)*0.1;
+      if(sc>bs){bs=sc;best=c;}
+    });
+    if(best){
+      const mix=bk&&best.discs.size>0&&!best.discs.has(d);
+      best.free-=u.n;best.bfree-=u.b;if(bk)best.discs.add(d);
+      out.push({id:u.id,car:best.id,carName:best.name,bikeOk:best.bfree>=0,mix});
+    }else left.push(u);
+  });
+  return{out,left};
+}
+window.s2ApplyPlan=async(k,only)=>{
+  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
+  const x=s2Calc(ev),pl=s2Plan(ev,x,k),q=JSON.parse(JSON.stringify(ev.s2r||{}));let n=0;
+  pl.out.forEach(p=>{if(only&&only!==p.id)return;if(q[p.id]){q[p.id].drv=p.car;n++;}});
+  if(!n)return;
+  await evWrite(ev,JSON.parse(JSON.stringify({s2r:q})));
+  showT(n+' personne'+(n>1?'s':'')+' affectée'+(n>1?'s':'')+'.');
+};
+window.s2Unassign=async id=>{
+  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
+  const q=JSON.parse(JSON.stringify(ev.s2r||{}));if(!q[id])return;delete q[id].drv;
+  await evWrite(ev,JSON.parse(JSON.stringify({s2r:q})));showT('Affectation retirée.');
+};
+function s2Dups(ev,x){
+  const P=ev.participations||{},R=ev.s2r||{},out=[],seen={};
+  const find=n=>{const nn=s2Norm(n);return nn?MEs.find(m=>[m.prenom,m.pseudo,(m.prenom||'')+(m.nom||''),(m.prenom||'')+(m.nom||'').split(' ')[0]].some(z=>z&&s2Norm(z)===nn)):null;};
+  Object.keys(R).forEach(reg=>{
+    if(!(P[reg]==='oui'||P[reg]==='benev'))return;
+    s2Arr(R[reg].acc).forEach((a,i)=>{
+      if(a.m||!a.n)return;
+      const h=find(a.n);
+      if(h&&h.id!==reg)out.push({k:'guest',reg,idx:i,name:a.n,mid:h.id,inscrit:P[h.id]==='oui'||P[h.id]==='benev'});
+      const nn=s2Norm(a.n);(seen[nn]=seen[nn]||[]).push(reg);
+    });
+  });
+  Object.keys(seen).forEach(nn=>{const rs=[...new Set(seen[nn])];if(rs.length>1)out.push({k:'twice',regs:rs,name:nn});});
+  Object.keys(x.lk).forEach(id=>{const r=R[id];if(r&&((r.car&&r.car.own)||r.drv||s2Arr(r.acc).length))out.push({k:'own',id,with:x.lk[id]});});
+  return out;
+}
+window.s2LinkGuest=async(reg,idx,mid)=>{
+  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
+  const q=JSON.parse(JSON.stringify(ev.s2r||{})),own=q[mid];
+  if(own&&s2Arr(own.acc).length){showT(getMN(mid)+' a ses propres accompagnants : retirez-les d’abord.');return;}
+  const acc=s2Arr(q[reg]&&q[reg].acc),a=acc[idx];if(!a)return;
+  acc[idx]={m:mid,t:a.t==='e'?'e':'a',d:(a.d&&a.d!=='none')?a.d:((own&&own.d)||'none'),nu:a.nu||0,rp:a.rp||{}};
+  q[reg].acc=acc;delete q[mid];
+  const parts={...(ev.participations||{})},choix={...(ev.choix||{})};
+  if(!(parts[mid]==='oui'||parts[mid]==='benev'))parts[mid]='oui';
+  if(!choix[mid]&&acc[idx].d!=='none')choix[mid]={d:acc[idx].d};
+  await evWrite(ev,JSON.parse(JSON.stringify({s2r:q,participations:parts,choix:Object.keys(choix).length?choix:null})));
+  showT(getMN(mid)+' est maintenant compté(e) une seule fois, avec '+getMN(reg)+'.');
+};
+window.s2DropOwn=async id=>{
+  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
+  const q=JSON.parse(JSON.stringify(ev.s2r||{}));delete q[id];
+  await evWrite(ev,JSON.parse(JSON.stringify({s2r:Object.keys(q).length?q:null})));showT('Inscription séparée supprimée.');
+};
+function s2Occ(ev,o){
+  const km=s2OccKm(ev,o),dd=o.d==='none'?'':(DISC[o.d]?DISC[o.d].i+' ':'')+hx(o.d)+km;
+  const role=o.role==='cond'?'conducteur':o.role==='acc'?'accompagnant'+(o.t==='e'?' (enfant)':'')+(o.of?' de '+hx(o.of):''):'passager';
+  return `<div style="margin:2px 0 2px 16px;font-size:13px;">${o.bike?'🚴':'🚶'} <b>${hx(o.name)}</b> <small>· ${role}${dd?' · '+dd:' · sans vélo'}${o.bike?' · 1 place vélo':''}</small></div>`;
+}
+s2SumRender=function(){
+  const ev=EVs.find(e=>e.id===s2sId);if(!ev||!ev.s2){cm('mS2S');return;}
+  const S=ev.s2,x=s2Calc(ev),adm=canAssign(ev),R=ev.s2r||{},P=ev.participations||{};
+  document.getElementById('s2sNom').innerHTML=hx(ev.nom)+' — '+fmtS(ev.date);
+  const blk=(t,b)=>`<div class="wst"><h4>${t}</h4>${b}</div>`;
+  const red=t=>`<div class="wd" style="color:#c0392b;">⚠️ ${t}</div>`;
+  let h='';
+  const nI=x.persons.filter(p=>!p.acc).length,nA=x.persons.filter(p=>p.acc).length,nB=x.persons.filter(p=>s2Bike(p.d)).length;
+  const byD={};x.persons.forEach(p=>{const k=p.d==='none'?'Sans vélo':p.d;byD[k]=(byD[k]||0)+1;});
+  h+=blk(`👥 ${x.persons.length} personne${x.persons.length>1?'s':''} au total`,`<div class="wd">${nI} inscrit${nI>1?'s':''} · ${nA} accompagnant${nA>1?'s':''} · ${nB} vélo${nB>1?'s':''}</div><div class="wd">${Object.keys(byD).map(k=>(DISC[k]?DISC[k].i+' ':'')+hx(k)+' <b>'+byD[k]+'</b>').join(' · ')||'Aucune inscription'}</div>`);
+  // alertes
+  const dups=s2Dups(ev,x),al=[];
+  ['al','re'].forEach(k=>{const v=x[k],l=k==='al'?'aller':'retour';
+    if(v.unp.length)al.push(`${l} : ${v.unp.length} inscription${v.unp.length>1?'s':''} sans voiture (${v.unp.map(u=>hx(getMN(u.id))).join(', ')})`);
+    if(v.seatMiss)al.push(`${l} : il manque ${v.seatMiss} place${v.seatMiss>1?'s':''} assise${v.seatMiss>1?'s':''}`);
+    if(v.bikeMiss)al.push(`${l} : il manque ${v.bikeMiss} place${v.bikeMiss>1?'s':''} de vélo (remorque ou autre véhicule à prévoir)`);
+    v.cars.forEach(c=>{if(c.sUsed>c.seats)al.push(`${l} : voiture de ${hx(c.name)} trop chargée (${c.sUsed} personnes pour ${c.seats} places)`);if(c.bUsed>c.bikes)al.push(`${l} : voiture de ${hx(c.name)} : ${c.bUsed} vélos pour ${c.bikes} places`);});});
+  if(dups.length)al.push(`${dups.length} doublon${dups.length>1?'s':''} possible${dups.length>1?'s':''} (voir plus bas)`);
+  h+=al.length?`<div class="wst" style="border:1px solid #c0392b;border-radius:10px;padding:8px;"><h4 style="color:#c0392b;">À régler (${al.length})</h4>${al.map(a=>`<div class="wd" style="color:#c0392b;">• ${a}</div>`).join('')}</div>`:(x.al.n||x.re.n?`<div class="wd" style="color:#086030;margin:6px 0;">✅ Places et vélos suffisants, aucun doublon détecté.</div>`:'');
+  // voitures
+  ['al','re'].forEach(k=>{
+    const v=x[k];if(!v.n)return;
+    let b=`<div class="wd">Places assises : <b>${v.used}</b> occupées sur <b>${v.seats}</b> (conducteurs non comptés) · Places vélos : <b>${v.bUsed}</b> sur <b>${v.bikes}</b>${v.unN?` · <b>${v.unN}</b> personne${v.unN>1?'s':''} à placer`:''}</div>`;
+    b+=v.cars.map(c=>{
+      const sf=c.seats-c.sUsed,bf=c.bikes-c.bUsed,bad=sf<0||bf<0;
+      return `<div class="s2a" style="${bad?'border-color:#c0392b;':''}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>🚗 <b>${hx(c.name)}</b>${c.cond?'':' (voiture seule)'}${c.rem?' 🚛 remorque':''}</span><span style="font-size:12px;">${c.sUsed}/${c.seats} places · ${c.bUsed}/${c.bikes} vélos</span></div>`+
+        c.occ.map(o=>s2Occ(ev,o)).join('')+
+        (sf>0||bf>0?`<div class="wd" style="margin:3px 0 0 16px;color:#086030;">Reste : ${sf>0?sf+' place'+(sf>1?'s':''):'0 place'} · ${bf>0?bf+' place'+(bf>1?'s':'')+' vélo':'0 place vélo'}</div>`:'')+
+        (bad?red(`${sf<0?'trop de personnes':''}${sf<0&&bf<0?' et ':''}${bf<0?'trop de vélos':''} : déplacer quelqu’un`):'')+`</div>`;
+    }).join('')||'<div class="wd">Aucune voiture proposée.</div>';
+    if(v.unp.length){
+      b+=`<div class="wst" style="margin-top:6px;"><h4 style="font-size:13px;">À placer</h4>`+v.unp.map(u=>{const r=R[u.id]||{};return `<div class="s2l"><span>${s2Bike(r.d)?'🚴':'🚶'} <b>${hx(getMN(u.id))}</b>${u.n>1?' + '+(u.n-1)+' accompagnant'+(u.n>2?'s':''):''} <small>· ${u.n} place${u.n>1?'s':''}${u.b?' · '+u.b+' vélo'+(u.b>1?'s':''):''}</small></span></div>`;}).join('');
+      const pl=s2Plan(ev,x,k);
+      if(pl.out.length){
+        b+=`<div class="wd" style="margin-top:6px;"><b>Affectation proposée</b></div>`+pl.out.map(p=>`<div class="s2l"><span>${hx(getMN(p.id))} → voiture de <b>${hx(p.carName)}</b>${p.bikeOk?'':' <small style="color:#c0392b;">(vélo : pas de place, à charger sur la remorque ou un autre véhicule)</small>'}${p.mix?' <small style="color:#9a4506;">(autre discipline)</small>':''}</span>${adm?`<button type="button" class="be" onclick="s2ApplyPlan('${k}','${p.id}')">Affecter</button>`:''}</div>`).join('');
+        if(adm&&pl.out.length>1)b+=`<button type="button" class="be" style="margin-top:6px;width:100%;padding:8px;" onclick="s2ApplyPlan('${k}')">Appliquer toutes les affectations</button>`;
+      }
+      if(pl.left.length)b+=red(`Pas de place pour : ${pl.left.map(u=>hx(getMN(u.id))).join(', ')}. Il faut une voiture ou des places en plus.`);
+      b+='</div>';
+    }
+    h+=blk(k==='al'?'➡️ Aller : qui est dans quelle voiture':'⬅️ Retour : qui est dans quelle voiture',b);
+  });
+  // doublons
+  if(dups.length)h+=blk('🔎 Doublons possibles',dups.map(d=>{
+    if(d.k==='guest')return `<div class="s2l"><span>« ${hx(d.name)} » (accompagnant de ${hx(getMN(d.reg))}) ressemble au membre <b>${hx(getMN(d.mid))}</b>${d.inscrit?' qui est aussi inscrit':''}</span>${adm?`<button type="button" class="be" onclick="s2LinkGuest('${d.reg}',${d.idx},'${d.mid}')">C’est la même personne</button>`:''}</div>`;
+    if(d.k==='twice')return `<div class="s2l"><span>Le même accompagnant « ${hx(d.name)} » figure chez ${d.regs.map(r=>hx(getMN(r))).join(' et ')}</span></div>`;
+    return `<div class="s2l"><span>${hx(getMN(d.id))} est compté(e) avec ${hx(getMN(d.with))} mais a aussi sa propre inscription (voiture, places…) : elle est ignorée</span>${adm?`<button type="button" class="be" onclick="s2DropOwn('${d.id}')">Supprimer la sienne</button>`:''}</div>`;
+  }).join(''));
+  if(S.heb)h+=blk('🛏️ Hébergement',`<div class="wd"><b>${x.hebP}</b> personne${x.hebP>1?'s':''} · ${x.hebQ} nuitée${x.hebQ>1?'s':''}${S.heb.cap?' · couchages : '+x.hebP+' / '+S.heb.cap:''}</div>`);
+  const it=(S.rep&&S.rep.items)||{};
+  if(S.rep)h+=blk('🍽️ Repas',S2_RP.filter(([k])=>it[k]).map(([k,ic,lb])=>`<div class="s2l"><span>${ic} ${lb}</span><span><b>${x.repP[k].q}</b> repas · ${x.repP[k].p} pers.${S.rep.cap?' / '+S.rep.cap:''}</span></div>`).join(''));
+  const L=s2Lines(ev,x.persons).filter(l=>l.q>0);
+  h+=blk('💶 Coûts',L.length?L.map(l=>`<div class="s2l"><span>${l.l} × ${l.q}</span><span>${rsE(l.q*l.p)}</span></div>`).join('')+`<div class="s2l"><b>Total</b><b>${rsE(x.total)}</b></div>`:'<div class="wd">Aucun coût.</div>');
+  h+=blk('🧑‍🤝‍🧑 Liste des personnes',x.persons.length?x.persons.map(p=>`<div class="s2l"><span>${p.acc?'↳ ':''}<b>${hx(p.name)}</b>${p.guest?' <small>(invité)</small>':''}${p.acc?' <small>· accompagne '+hx(getMN(p.reg))+'</small>':''} · ${p.d==='none'?'sans vélo':(DISC[p.d]?DISC[p.d].i+' ':'')+hx(p.d)}${p.nu?' · 🛏️'+p.nu:''}${S2_RP.map(([k,ic])=>(+(p.rp||{})[k]||0)>0?' · '+ic+p.rp[k]:'').join('')}${p.cost>0?' · '+rsE(p.cost):''}</span>${adm&&!p.acc?`<span><button type="button" class="be" onclick="s2Open('${ev.id}','${p.reg}','${P[p.reg]||'oui'}')">✏️ Modifier</button> <button type="button" class="be" onclick="s2Rm('${p.reg}')">🗑️</button></span>`:''}</div>`).join(''):'<div class="wd">Personne.</div>');
+  if(adm)h+=s2AdminBlocks(ev,x);
+  const lkd=Object.keys(x.lk).filter(id=>!dups.some(d=>d.k==='own'&&d.id===id));
+  if(lkd.length)h+=blk('ℹ️ Comptés une seule fois',`<div class="wd">${lkd.map(id=>hx(getMN(id))+' est compté(e) avec '+hx(getMN(x.lk[id]))).join('<br>')}</div>`);
+  h+=`<button class="bp" onclick="s2Copy()">📋 COPIER LE RÉCAPITULATIF</button>`;
+  document.getElementById('s2sBody').innerHTML=h;
+};
+s2Text=function(ev,x){
+  const S=ev.s2;let t=`⭐ ${ev.nom} — ${fmtS(ev.date)}\n👥 ${x.persons.length} personne(s)\n`;
+  ['al','re'].forEach(k=>{const v=x[k];if(!v.n)return;t+=`\n${k==='al'?'➡️ ALLER':'⬅️ RETOUR'} : places ${v.used}/${v.seats} · vélos ${v.bUsed}/${v.bikes}\n`;
+    v.cars.forEach(c=>{t+=`🚗 ${c.name}${c.rem?' (remorque)':''} : ${c.sUsed}/${c.seats} places, ${c.bUsed}/${c.bikes} vélos\n`;c.occ.forEach(o=>{t+=`   - ${o.name} (${o.role==='cond'?'conducteur':o.role==='acc'?'accompagnant':'passager'}${o.d!=='none'?', '+o.d:''})\n`;});});
+    if(v.unp.length)t+=`⚠️ À placer : ${v.unp.map(u=>getMN(u.id)).join(', ')}\n`;
+    if(v.seatMiss||v.bikeMiss)t+=`⚠️ Il manque ${v.seatMiss?v.seatMiss+' place(s)':''}${v.seatMiss&&v.bikeMiss?' et ':''}${v.bikeMiss?v.bikeMiss+' place(s) vélo':''}\n`;});
+  const L=s2Lines(ev,x.persons).filter(l=>l.q>0);if(L.length){t+='\n💶 COÛTS\n';L.forEach(l=>{t+=`${l.l} × ${l.q} = ${rsE(l.q*l.p)}\n`;});t+=`Total : ${rsE(x.total)}\n`;}
+  t+='\nPERSONNES\n'+x.persons.map(p=>`- ${p.name}${p.acc?' (accompagne '+getMN(p.reg)+')':''} · ${p.d==='none'?'sans vélo':p.d}${p.cost>0?' · '+rsE(p.cost):''}`).join('\n');
+  return t;
+};
+// liste des participants : version claire pour les sorties spéciales
+{const _sp0=window.showPart;window.showPart=function(id){
+  const ev=EVs.find(e=>e.id===id);if(!ev||!ev.s2)return _sp0(id);
+  const P=ev.participations||{},R=ev.s2r||{},lk=s2Linked(ev),adm=canAssign(ev);
+  const line=i=>{
+    const r=R[i]||{};let s=hx(getMN(i))+discTag(ev,i);
+    if(lk[i])return s+` <small>· accompagne ${hx(getMN(lk[i]))}</small>`;
+    if(r.car&&r.car.own)s+=` <span class="dtag">🚗 ${r.car.cond===false?'voiture':'conducteur'} · ${(+r.car.ph||0)+(+r.car.pf||0)} pl.</span>`;
+    else if(r.drv)s+=` <small>· voiture de ${hx(getMN(r.drv))}</small>`;
+    const a=s2AccOf(ev,i);if(a.length)s+=`<div class="paccs">↳ avec ${a.map(z=>hx(z.n)+(z.t==='e'?' (enfant)':'')).join(', ')}</div>`;
+    if(adm&&(P[i]==='oui'||P[i]==='benev'))s+=` <a style="font-size:10px;cursor:pointer;" onclick="s2Open('${ev.id}','${i}','${P[i]}')">✏️ modifier</a>`;
+    return s;
+  };
+  const grp=(k,t)=>{const ids=Object.keys(P).filter(i=>P[i]===k);if(!ids.length)return'';return`<div class="plg"><h4>${t} (${ids.length})</h4><div>${ids.map(line).join('<br>')}</div></div>`;};
+  const sr=Math.max(0,MEs.length-Object.keys(P).length);
+  document.getElementById('partNom').textContent=ev.nom+' — '+fmtS(ev.date);
+  document.getElementById('partBody').innerHTML=`<button type="button" class="bp" style="margin-bottom:8px;" onclick="s2Sum('${ev.id}')">🚗 VOIR QUI EST DANS QUELLE VOITURE</button>`+((grp('oui','✅ Participants')+grp('benev','🤝 Bénévoles')+grp('nsp','🤔 Peut-être')+grp('non','❌ Absents'))||'<div class="hint">Personne ne s’est encore inscrit.</div>')+`<div class="hint" style="margin-top:4px;">${sr} adhérent${sr>1?'s':''} sans réponse</div>`;
+  document.getElementById('mPart').classList.add('open');
+};}
 
 window.__s2=true;
 </script>
