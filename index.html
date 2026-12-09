@@ -4225,31 +4225,39 @@ function s2Calc(ev){
   persons.forEach(p=>{p.cost=s2PCost(ev,p);});
   const remCap=+S.rem||6;
   const leg=k=>{
-    const trav=regs.filter(id=>(S2_LEG[R[id].tr]||[]).includes(k));
+    const sf=k==='re'?'drvR':'drv',bf=k==='re'?'bkR':'bk';
+    const pick=(o,f,f0)=>{const v=o[f];return v!==undefined?v:(k==='re'?o[f0]:undefined);};
+    const trOf=id=>s2EffTr(ev,R[id]);
+    const trav=regs.filter(id=>(S2_LEG[trOf(id)]||[]).includes(k));
     const carsM={};
     const cars=trav.filter(id=>R[id].car&&R[id].car.own).map(id=>{const r=R[id],c=r.car;
       const o={id,name:getMN(id),dest:s2Bike(r.d)?s2DestOf(ev,r.d,r.p):'',cond:c.cond!==false,rem:!!c.rem,ph:(+c.ph||0)+(+c.pf||0),pf:0,seats:(+c.ph||0)+(+c.pf||0),bikes:(+c.pv||0)+(c.rem?remCap:0),d:r.d||'none',sUsed:0,bUsed:0,ps:[],occ:[]};
       carsM[id]=o;return o;});
     const ents=[];
-    trav.forEach(id=>{const r=R[id],own=!!(r.car&&r.car.own),rd=(!own&&carsM[r.drv])?r.drv:null;
-      ents.push({reg:id,idx:null,name:getMN(id),role:own?'cond':'pas',d:r.d||'none',bike:s2Bike(r.d),m:id,p:r.p,seat:own?id:rd,bk:r.bk});
-      s2Arr(r.acc).forEach((a,i)=>{const base=own?id:rd,sc=a.drv==='-'?null:((a.drv&&carsM[a.drv])?a.drv:base);
-        ents.push({reg:id,idx:i,name:a.m?getMN(a.m):(a.n||'?'),role:'acc',t:a.t==='e'?'e':'a',d:a.d||'none',bike:s2Bike(a.d),m:a.m||null,p:a.p||((a.d===r.d)?r.p:null),seat:sc,bk:a.bk,of:getMN(id)});});
+    trav.forEach(id=>{const r=R[id],own=!!(r.car&&r.car.own),v0=pick(r,sf,'drv'),rd=(!own&&carsM[v0])?v0:null;
+      ents.push({reg:id,idx:null,name:getMN(id),role:own?'cond':'pas',d:r.d||'none',bike:s2Bike(r.d),m:id,p:r.p,seat:own?id:rd,bk:pick(r,bf,'bk')});
+      s2Arr(r.acc).forEach((a,i)=>{const base=own?id:rd,va=pick(a,sf,'drv'),sc=va==='-'?null:((va&&carsM[va])?va:base);
+        ents.push({reg:id,idx:i,name:a.m?getMN(a.m):(a.n||'?'),role:'acc',t:a.t==='e'?'e':'a',d:a.d||'none',bike:s2Bike(a.d),m:a.m||null,p:a.p||((a.d===r.d)?r.p:null),seat:sc,bk:pick(a,bf,'bk'),of:getMN(id)});});
     });
+    // accompagnants sans vélo dont l'inscrit fait ce trajet à vélo : ils ont besoin d'une place dans une autre voiture
+    regs.filter(id=>!trav.includes(id)&&['cv','vc'].includes(trOf(id))).forEach(id=>{const r=R[id];
+      s2Arr(r.acc).forEach((a,i)=>{if(s2Bike(a.d))return;const va=pick(a,sf,'drv'),sc=(va&&va!=='-'&&carsM[va])?va:null;
+        ents.push({reg:id,idx:i,name:a.m?getMN(a.m):(a.n||'?'),role:'acc',t:a.t==='e'?'e':'a',d:a.d||'none',bike:false,m:a.m||null,p:null,seat:sc,bk:undefined,of:getMN(id),accOnly:true});});});
     ents.forEach(e=>{e.dest=e.bike?s2DestOf(ev,e.d,e.p):'';e.bcar=e.bike?((e.bk&&carsM[e.bk])?e.bk:e.seat):null;});
-    ents.forEach(e=>{if(e.bike&&e.seat&&e.bcar&&e.bcar!==e.seat)e.bikeIn=carsM[e.bcar].name;});
+    ents.forEach(e=>{if(e.bike&&e.seat&&e.bcar&&e.bcar!==e.seat)e.bikeIn=carsM[e.bcar].name+(carsM[e.bcar].rem?'|R':'');});
     ents.forEach(e=>{
       if(e.seat){const c=carsM[e.seat];if(e.role!=='cond')c.sUsed++;if(e.role==='pas')c.ps.push(e.reg);c.occ.push(e);}
-      if(e.bike&&e.bcar){carsM[e.bcar].bUsed++;if(e.bcar!==e.seat)carsM[e.bcar].occ.push({role:'bike',name:e.name,reg:e.reg,idx:e.idx,d:e.d,dest:e.dest,bike:true,bk:e.bk,of:e.of||''});}
+      if(e.bike&&e.bcar){carsM[e.bcar].bUsed++;if(e.bcar!==e.seat)carsM[e.bcar].occ.push({role:'bike',name:e.name,reg:e.reg,idx:e.idx,d:e.d,dest:e.dest,bike:true,bk:e.bk,of:e.of||'',rem:carsM[e.bcar].rem});}
     });
     cars.forEach(c=>c.occ.sort((a,b)=>(b.role==='cond'?1:0)-(a.role==='cond'?1:0)));
     const un={};
-    ents.forEach(e=>{if(!e.seat){const u=un[e.reg]=un[e.reg]||{id:e.reg,n:0,b:0,dest:''};u.n++;}if(e.bike&&!e.bcar){const u=un[e.reg]=un[e.reg]||{id:e.reg,n:0,b:0,dest:''};u.b++;}});
+    const U=e=>{const key=e.reg+(e.accOnly?'#'+e.idx:'');return un[key]=un[key]||{id:e.reg,idx:e.accOnly?e.idx:null,name:e.accOnly?e.name+' (accompagne '+getMN(e.reg)+')':getMN(e.reg),n:0,b:0,dest:''};};
+    ents.forEach(e=>{if(!e.seat)U(e).n++;if(e.bike&&!e.bcar)U(e).b++;});
     const unp=Object.values(un).filter(u=>u.n>0||u.b>0);
     unp.forEach(u=>{u.dest=(ents.find(e=>e.reg===u.id&&e.idx===null)||{}).dest||'';});
     const seats=cars.reduce((a,c)=>a+c.seats,0),used=cars.reduce((a,c)=>a+c.sUsed,0),bikes=cars.reduce((a,c)=>a+c.bikes,0),bUsed=cars.reduce((a,c)=>a+c.bUsed,0);
     const unN=unp.reduce((a,x)=>a+x.n,0),unB=unp.reduce((a,x)=>a+x.b,0);
-    return{cars,unp,seats,used,free:seats-used,bikes,bUsed,bfree:bikes-bUsed,unN,unB,seatMiss:Math.max(0,used+unN-seats),bikeMiss:Math.max(0,bUsed+unB-bikes),n:trav.length};
+    return{cars,unp,seats,used,free:seats-used,bikes,bUsed,bfree:bikes-bUsed,unN,unB,seatMiss:Math.max(0,used+unN-seats),bikeMiss:Math.max(0,bUsed+unB-bikes),n:trav.length+unp.filter(u=>u.idx!=null).length};
   };
   const hebP=persons.filter(p=>p.nu>0).length,repP={};
   s2RP(ev).forEach(([k])=>{repP[k]={p:persons.filter(p=>(+(p.rp||{})[k]||0)>0).length,q:persons.reduce((a,p)=>a+(+(p.rp||{})[k]||0),0)};});
@@ -4261,9 +4269,14 @@ function s2Allowed(ev,d,p){
     if(p&&t[d+'|'+p])a=s2Arr(t[d+'|'+p]).slice();
     else if(t[d])a=s2Arr(t[d]).slice();
     else{a=[...new Set(Object.keys(t).filter(k=>k.split('|')[0]===d).flatMap(k=>s2Arr(t[k])))];if(!a.length)a=[...new Set(Object.values(t).flatMap(s2Arr))];}
-  }else a=[...new Set(Object.values(t).flatMap(s2Arr))];
+  }else a=['cc'];
   if(!a.length)a=['vv'];
   return S2_TR.map(x=>x[0]).filter(c=>c!=='na'&&a.includes(c));
+}
+function s2EffTr(ev,r){
+  if(!r||!r.d||r.d==='none')return r&&r.tr;
+  const al=s2Allowed(ev,r.d,r.p);
+  return al.includes(r.tr)||r.tr==='na'?r.tr:(al[0]||r.tr);
 }
 function s2Lines(ev,persons){
   const S=ev.s2||{},L=[];
@@ -4292,7 +4305,7 @@ window.s2Open=(evId,tid,st)=>{
   const r=(ev.s2r||{})[tid]||{},ds=(ev.disciplines||[]).filter(d=>DISC[d]),c=r.car||{};
   s2c={evId,tid,st:st||'oui',linked:s2Linked(ev)[tid]||null,p:r.p||'',rv:!!r.rv,rvn:typeof r.rv==='string'?r.rv:'',
     d:r.d||(ds.length===1&&st!=='benev'?ds[0]:''),tr:r.tr||'',
-    own:r.car?(c.own?'y':'n'):'',cond:c.cond!==false,rem:!!c.rem,ph:(c.ph!=null||c.pf!=null)?((+c.ph||0)+(+c.pf||0)):3,pf:0,pv:c.pv!=null?+c.pv:2,drv:r.drv||'',bk:r.bk||'',
+    own:r.car?(c.own?'y':'n'):'',cond:c.cond!==false,rem:!!c.rem,ph:(c.ph!=null||c.pf!=null)?((+c.ph||0)+(+c.pf||0)):3,pf:0,pv:c.pv!=null?+c.pv:2,drv:r.drv||'',bk:r.bk||'',drvR:r.drvR||'',bkR:r.bkR||'',
     nu:+r.nu||0,rp:{...(r.rp||{})},acc:s2Arr(r.acc).map(a=>({...a,rp:{...(a.rp||{})}}))};
   s2Ensure();s2Render();document.getElementById('mS2').classList.add('open');
 };
@@ -4431,13 +4444,13 @@ window.s2Save=async()=>{
   if(rc)for(const[k,,lb]of s2RP(ev)){const n=mine.filter(p=>(+(p.rp||{})[k]||0)>0).length;if(n&&x.repP[k].p+n>rc&&!canAssign(ev)){showT(lb+' : complet (il reste '+Math.max(0,rc-x.repP[k].p)+' place(s)).');return;}}
   const rec={d:c.d,tr:c.tr||'na'};
   if(c.p&&c.d!=='none')rec.p=c.p;
-  if(c.bk)rec.bk=c.bk;
+  if(c.bk)rec.bk=c.bk;if(c.bkR)rec.bkR=c.bkR;if(c.drvR&&legs.length)rec.drvR=c.drvR;
   if(c.nu>0)rec.nu=c.nu;
   const rp={};Object.keys(c.rp).forEach(k=>{if(+c.rp[k]>0)rp[k]=+c.rp[k];});if(Object.keys(rp).length)rec.rp=rp;
   if(legs.length&&c.own==='y'){rec.car={own:true,cond:!!c.cond,rem:!!(c.rem&&S.rem),ph:c.ph,pf:0,pv:c.pv};if(c.rv&&s2RiskOf(ev,{d:c.d,p:c.p,tr:c.tr,own:true}))rec.rv=(c.rvn||'').trim()||true;}
   else if(legs.length){rec.car={own:false};if(c.drv)rec.drv=c.drv;}
   const parts={...(ev.participations||{})},choix={...(ev.choix||{})},q=JSON.parse(JSON.stringify(ev.s2r||{}));
-  const accs=c.acc.map(a=>{const o={t:a.t==='e'?'e':'a',d:a.d||'none'};{const fa=evFml(ev).find(f=>f.d===a.d),ka=fa&&fa.parcours?parseKm(fa.parcours):[];const pp=a.p||(ka.length===1?ka[0]:(a.d===c.d?c.p:''));if(pp&&s2Bike(a.d))o.p=pp;}if(a.m)o.m=a.m;else o.n=a.n;if(a.drv)o.drv=a.drv;if(a.bk)o.bk=a.bk;if(a.nu>0)o.nu=a.nu;const r2={};Object.keys(a.rp||{}).forEach(k=>{if(+a.rp[k]>0)r2[k]=+a.rp[k];});if(Object.keys(r2).length)o.rp=r2;return o;});
+  const accs=c.acc.map(a=>{const o={t:a.t==='e'?'e':'a',d:a.d||'none'};{const fa=evFml(ev).find(f=>f.d===a.d),ka=fa&&fa.parcours?parseKm(fa.parcours):[];const pp=a.p||(ka.length===1?ka[0]:(a.d===c.d?c.p:''));if(pp&&s2Bike(a.d))o.p=pp;}if(a.m)o.m=a.m;else o.n=a.n;if(a.drv)o.drv=a.drv;if(a.bk)o.bk=a.bk;if(a.drvR)o.drvR=a.drvR;if(a.bkR)o.bkR=a.bkR;if(a.nu>0)o.nu=a.nu;const r2={};Object.keys(a.rp||{}).forEach(k=>{if(+a.rp[k]>0)r2[k]=+a.rp[k];});if(Object.keys(r2).length)o.rp=r2;return o;});
   if(accs.length)rec.acc=accs;
   q[c.tid]=rec;
   parts[c.tid]=(c.st==='benev'||c.d==='none')?'benev':'oui';
@@ -4508,7 +4521,7 @@ function s2Live(){if(s2sId&&document.getElementById('mS2S')&&document.getElement
 const _s2rb=rebuildEVs;rebuildEVs=function(){_s2rb.apply(this,arguments);s2Live();};
 function s2Text(ev,x){
   const S=ev.s2;let t=`⭐ ${ev.nom} — ${fmtS(ev.date)}\n👥 ${x.persons.length} personne(s)\n`;
-  ['al','re'].forEach(k=>{const v=x[k];if(!v.n)return;t+=`\n${k==='al'?'➡️ ALLER':'⬅️ RETOUR'} : ${v.n} inscrit(s) en voiture/passager\n`;v.cars.forEach(c=>{t+=`🚗 ${c.name}${c.cond?'':' (voiture)'} : ${c.sUsed}/${c.seats} places, ${c.bUsed}/${c.bikes} vélos${c.rem?' (remorque)':''}${c.ps.length?' — avec '+c.ps.map(getMN).join(', '):''}\n`;});if(v.unp.length)t+=`⚠️ À placer : ${v.unp.map(u=>getMN(u.id)).join(', ')}\n`;});
+  ['al','re'].forEach(k=>{const v=x[k];if(!v.n)return;t+=`\n${k==='al'?'➡️ ALLER':'⬅️ RETOUR'} : ${v.n} inscrit(s) en voiture/passager\n`;v.cars.forEach(c=>{t+=`🚗 ${c.name}${c.cond?'':' (voiture)'} : ${c.sUsed}/${c.seats} places, ${c.bUsed}/${c.bikes} vélos${c.rem?' (remorque)':''}${c.ps.length?' — avec '+c.ps.map(getMN).join(', '):''}\n`;});if(v.unp.length)t+=`⚠️ À placer : ${v.unp.map(u=>u.name).join(', ')}\n`;});
   const L=s2Lines(ev,x.persons).filter(l=>l.q>0);if(L.length){t+='\n💶 COÛTS\n';L.forEach(l=>{t+=`${l.l} × ${l.q} = ${rsE(l.q*l.p)}\n`;});t+=`Total : ${rsE(x.total)}\n`;}
   t+='\nPERSONNES\n'+x.persons.map(p=>`- ${p.name}${p.acc?' (avec '+getMN(p.reg)+')':''} · ${p.d==='none'?'sans vélo':p.d}${p.cost>0?' · '+rsE(p.cost):''}`).join('\n');
   return t;
@@ -4622,7 +4635,7 @@ function s2Stats(ev){
   const noResp=MEs.filter(m=>!P[m.id]&&!x.lk[m.id]).length;
   const al=[];
   ['al','re'].forEach(k=>{const v=x[k],l=k==='al'?'aller':'retour';
-    if(v.unp.length)al.push(`${v.unp.length} inscription(s) sans voiture au ${l} : ${v.unp.map(u=>getMN(u.id)).join(', ')}`);
+    if(v.unp.length)al.push(`${v.unp.length} inscription(s) sans voiture au ${l} : ${v.unp.map(u=>u.name).join(', ')}`);
     if(v.seatMiss)al.push(`Il manque ${v.seatMiss} place(s) en voiture au ${l}`);
     if(v.bikeMiss)al.push(`Il manque ${v.bikeMiss} place(s) vélo au ${l}`);});
   const S=ev.s2;
@@ -4958,27 +4971,28 @@ function s2Plan(ev,x,k){
   const cars=v.cars.map(c=>({id:c.id,name:c.name,dest:c.dest||'',free:c.seats-c.sUsed,bfree:c.bikes-c.bUsed,discs:new Set(c.occ.filter(o=>o.bike&&DISC[o.d]).map(o=>o.d))}));
   const out=[],left=[];
   v.unp.slice().sort((a,b)=>b.n-a.n).forEach(u=>{
-    const d=(R[u.id]||{}).d,bk=s2Bike(d);let best=null,bs=-1e9;
+    const d=u.idx!=null?'none':(R[u.id]||{}).d,bk=s2Bike(d);let best=null,bs=-1e9;
     cars.forEach(c=>{
       if(c.free<u.n)return;let sc=0;
       if(!bk||c.discs.has(d))sc+=4;else if(!c.discs.size)sc+=2;else sc-=2;
       if(c.bfree>=u.b)sc+=6;
-      if(u.dest&&c.dest){sc+=(u.dest===c.dest)?5:-4;}
+      if(u.dest&&c.dest){sc+=(u.dest===c.dest)?2:-4;}
       sc-=(c.free-u.n)*0.1;
       if(sc>bs){bs=sc;best=c;}
     });
     if(best){
       const mix=bk&&best.discs.size>0&&!best.discs.has(d);
       best.free-=u.n;best.bfree-=u.b;if(bk)best.discs.add(d);
-      out.push({id:u.id,car:best.id,carName:best.name,bikeOk:best.bfree>=0,mix});
+      out.push({id:u.id,idx:u.idx,name:u.name,car:best.id,carName:best.name,bikeOk:best.bfree>=0,mix});
     }else left.push(u);
   });
   return{out,left};
 }
 window.s2ApplyPlan=async(k,only)=>{
   const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
-  const x=s2Calc(ev),pl=s2Plan(ev,x,k),q=JSON.parse(JSON.stringify(ev.s2r||{}));let n=0;
-  pl.out.forEach(p=>{if(only&&only!==p.id)return;if(q[p.id]){q[p.id].drv=p.car;n++;}});
+  const x=s2Calc(ev),pl=s2Plan(ev,x,k),q=JSON.parse(JSON.stringify(ev.s2r||{})),f=k==='re'?'drvR':'drv';let n=0;
+  pl.out.forEach(p=>{const key=p.id+'|'+(p.idx==null?'':p.idx);if(only&&only!==key)return;if(!q[p.id])return;
+    if(p.idx==null){q[p.id][f]=p.car;n++;}else{const a=s2Arr(q[p.id].acc);if(a[p.idx]){a[p.idx][f]=p.car;q[p.id].acc=a;n++;}}});
   if(!n)return;
   await evWrite(ev,JSON.parse(JSON.stringify({s2r:q})));
   showT(n+' personne'+(n>1?'s':'')+' affectée'+(n>1?'s':'')+'.');
@@ -5022,19 +5036,22 @@ window.s2DropOwn=async id=>{
   const q=JSON.parse(JSON.stringify(ev.s2r||{}));delete q[id];
   await evWrite(ev,JSON.parse(JSON.stringify({s2r:Object.keys(q).length?q:null})));showT('Inscription séparée supprimée.');
 };
+function s2BkLb(c){return c.rem?'sur la remorque de '+hx(c.name):'dans la voiture de '+hx(c.name);}
 function s2Occ(ev,o,m,ctl){
   const km=s2OccKm(ev,o),dd=o.d==='none'?'':(DISC[o.d]?DISC[o.d].i+' ':'')+hx(o.d)+km;
+  const lg=ctl?ctl.leg:'';
   if(o.role==='bike'){
-    return `<div style="margin:2px 0 2px 16px;font-size:13px;">🚲 <b>Vélo de ${hx(o.name)}</b> <small>· transporté ici${o.d!=='none'?' · '+dd:''}</small>${ctl?` <select class="fi" style="font-size:11px;padding:2px;width:auto;" onchange="s2MoveBike('${o.reg}',${o.idx==null?-1:o.idx},this.value)"><option value="">Remettre dans sa voiture</option>${ctl.cars.map(c=>`<option value="${c.id}" ${o.bk===c.id?'selected':''}>Vélo dans la voiture de ${hx(c.name)}</option>`).join('')}</select>`:''}</div>`;
+    return `<div style="margin:2px 0 2px 16px;font-size:13px;">🚲 <b>Vélo de ${hx(o.name)}</b> <small>· ${o.rem?'sur la remorque':'transporté ici'}${o.d!=='none'?' · '+dd:''}</small>${ctl?` <select class="fi" style="font-size:11px;padding:2px;width:auto;" onchange="s2MoveBike('${o.reg}',${o.idx==null?-1:o.idx},this.value,'${lg}')"><option value="">Remettre avec sa personne</option>${ctl.cars.map(c=>`<option value="${c.id}" ${o.bk===c.id?'selected':''}>Vélo ${s2BkLb(c)}</option>`).join('')}</select>`:''}</div>`;
   }
   const role=o.role==='cond'?'conducteur':o.role==='acc'?'accompagnant'+(o.t==='e'?' (enfant)':'')+(o.of?' de '+hx(o.of):''):'passager';
   let ctlH='';
   if(ctl){
     const cur=ctl.carId;
-    if(o.role!=='cond')ctlH+=`<select class="fi" style="font-size:11px;padding:2px;width:auto;" onchange="s2Move('${o.reg}',${o.idx==null?-1:o.idx},this.value)"><option value="">À placer (sans voiture)</option>${ctl.cars.map(c=>`<option value="${c.id}" ${c.id===cur?'selected':''}>Voiture de ${hx(c.name)}</option>`).join('')}</select> `;
-    if(o.bike)ctlH+=`<select class="fi" style="font-size:11px;padding:2px;width:auto;" onchange="s2MoveBike('${o.reg}',${o.idx==null?-1:o.idx},this.value)"><option value="">Vélo : dans cette voiture</option>${ctl.cars.filter(c=>c.id!==cur).map(c=>`<option value="${c.id}" ${o.bk===c.id?'selected':''}>Vélo dans la voiture de ${hx(c.name)}</option>`).join('')}</select>`;
+    if(o.role!=='cond')ctlH+=`<select class="fi" style="font-size:11px;padding:2px;width:auto;" onchange="s2Move('${o.reg}',${o.idx==null?-1:o.idx},this.value,'${lg}')"><option value="">À placer (sans voiture)</option>${ctl.cars.map(c=>`<option value="${c.id}" ${c.id===cur?'selected':''}>Voiture de ${hx(c.name)}</option>`).join('')}</select> `;
+    if(o.bike)ctlH+=`<select class="fi" style="font-size:11px;padding:2px;width:auto;" onchange="s2MoveBike('${o.reg}',${o.idx==null?-1:o.idx},this.value,'${lg}')"><option value="">Vélo : dans cette voiture</option>${ctl.cars.filter(c=>c.id!==cur).map(c=>`<option value="${c.id}" ${o.bk===c.id?'selected':''}>Vélo ${s2BkLb(c)}</option>`).join('')}</select>`;
   }
-  const bkn=o.bike&&o.bikeIn?` <small style="color:#9a4506;">(son vélo est dans la voiture de ${hx(o.bikeIn)})</small>`:'';
+  let bkn='';
+  if(o.bike&&o.bikeIn){const rr=o.bikeIn.endsWith('|R'),nm=o.bikeIn.replace('|R','');bkn=` <small style="color:#9a4506;">(son vélo est ${rr?'sur la remorque de':'dans la voiture de'} ${hx(nm)})</small>`;}
   return `<div style="margin:2px 0 2px 16px;font-size:13px;">${o.bike?'🚴':'🚶'} <b>${hx(o.name)}</b> <small>· ${role}${dd?' · '+dd:' · sans vélo'}${o.bike&&!o.bikeIn?' · 1 place vélo':''}${m&&o.dest?' · départ '+hx(o.dest):''}</small>${bkn}${ctlH?'<div style="margin-top:2px;">'+ctlH+'</div>':''}</div>`;
 }
 s2SumRender=function(){
@@ -5050,11 +5067,12 @@ s2SumRender=function(){
   // alertes
   const dups=s2Dups(ev,x),al=[];
   ['al','re'].forEach(k=>{const v=x[k],l=k==='al'?'aller':'retour';
-    if(v.unp.length)al.push(`${l} : ${v.unp.length} inscription${v.unp.length>1?'s':''} sans voiture (${v.unp.map(u=>hx(getMN(u.id))).join(', ')})`);
+    if(v.unp.length)al.push(`${l} : ${v.unp.length} inscription${v.unp.length>1?'s':''} sans voiture (${v.unp.map(u=>hx(u.name)).join(', ')})`);
     if(v.seatMiss)al.push(`${l} : il manque ${v.seatMiss} place${v.seatMiss>1?'s':''} assise${v.seatMiss>1?'s':''}`);
     if(v.bikeMiss)al.push(`${l} : il manque ${v.bikeMiss} place${v.bikeMiss>1?'s':''} de vélo (remorque ou autre véhicule à prévoir)`);
     v.cars.forEach(c=>{if(c.sUsed>c.seats)al.push(`${l} : voiture de ${hx(c.name)} trop chargée (${c.sUsed} personnes pour ${c.seats} places)`);if(c.bUsed>c.bikes)al.push(`${l} : voiture de ${hx(c.name)} : ${c.bUsed} vélos pour ${c.bikes} places`);});});
   if(dups.length)al.push(`${dups.length} doublon${dups.length>1?'s':''} possible${dups.length>1?'s':''} (voir plus bas)`);
+  x.regs.forEach(id=>{const r=R[id],e=s2EffTr(ev,r);if(r&&e!==r.tr&&r.tr&&r.tr!=='na')al.push(`<b>${hx(getMN(id))}</b> : le transport enregistré (${S2_TRL[r.tr]||r.tr}) n’est pas prévu pour ce parcours : remplacé par « ${S2_TRL[e]||e} » (à confirmer avec « Modifier »)`);});
   const risks=s2Risks(ev,x);
   risks.filter(k=>!k.rv).forEach(k=>al.push(`<b>${hx(getMN(k.id))}</b> prend sa voiture mais le parcours part de ${hx(k.dep)} et arrive à ${hx(k.arr)} : sa voiture restera au départ et personne n’est prévu pour la ramener`));
   const multiD=new Set(x.persons.filter(p=>s2Bike(p.d)).map(p=>s2DestOf(ev,p.d,p.p)).filter(Boolean)).size>1;
@@ -5072,18 +5090,18 @@ s2SumRender=function(){
     b+=v.cars.map(c=>{
       const sf=c.seats-c.sUsed,bf=c.bikes-c.bUsed,bad=sf<0||bf<0;
       return `<div class="s2a" style="${bad?'border-color:#c0392b;':''}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>🚗 <b>${hx(c.name)}</b>${c.cond?'':' (voiture seule)'}${c.rem?' 🚛 remorque':''}</span><span style="font-size:12px;">${c.sUsed}/${c.seats} places · ${c.bUsed}/${c.bikes} vélos</span></div>`+
-        c.occ.map(o=>s2Occ(ev,o,multiD,adm?{cars:v.cars,carId:c.id}:null)).join('')+
-        (sf>0||bf>0?`<div class="wd" style="margin:3px 0 0 16px;color:#086030;">Reste : ${sf>0?sf+' place'+(sf>1?'s':''):'0 place'} · ${bf>0?bf+' place'+(bf>1?'s':'')+' vélo':'0 place vélo'}</div>`:'')+
+        c.occ.map(o=>s2Occ(ev,o,multiD,adm?{cars:v.cars,carId:c.id,leg:k}:null)).join('')+
+        (sf>0||bf>0?`<div class="wd" style="margin:3px 0 0 16px;color:#086030;">Reste : ${sf>0?sf+' place'+(sf>1?'s':''):'0 place'} · ${bf>0?bf+' place'+(bf>1?'s':'')+' vélo'+(c.rem?' (remorque)':''):'0 place vélo'}</div>`:'')+
         (bad?red(`${sf<0?'trop de personnes':''}${sf<0&&bf<0?' et ':''}${bf<0?'trop de vélos':''} : déplacer quelqu’un`):'')+`</div>`;
     }).join('')||'<div class="wd">Aucune voiture proposée.</div>';
     if(v.unp.length){
-      b+=`<div class="wst" style="margin-top:6px;"><h4 style="font-size:13px;">À placer</h4>`+v.unp.map(u=>{const r=R[u.id]||{};return `<div class="s2l"><span>${s2Bike(r.d)?'🚴':'🚶'} <b>${hx(getMN(u.id))}</b>${u.n>1?' + '+(u.n-1)+' accompagnant'+(u.n>2?'s':''):''} <small>· ${u.n} place${u.n>1?'s':''}${u.b?' · '+u.b+' vélo'+(u.b>1?'s':''):''}</small></span></div>`;}).join('');
+      b+=`<div class="wst" style="margin-top:6px;"><h4 style="font-size:13px;">À placer</h4>`+v.unp.map(u=>{const r=R[u.id]||{};return `<div class="s2l"><span>${u.idx==null&&s2Bike(r.d)?'🚴':'🚶'} <b>${hx(u.name)}</b>${u.idx==null&&u.n>1?' + '+(u.n-1)+' accompagnant'+(u.n>2?'s':''):''} <small>· ${u.n} place${u.n>1?'s':''}${u.b?' · '+u.b+' vélo'+(u.b>1?'s':''):''}</small></span>${adm?`<button type="button" class="be" onclick="s2Open('${ev.id}','${u.id}','${P[u.id]||'oui'}')">✏️ Modifier</button>`:''}</div>`;}).join('');
       const pl=s2Plan(ev,x,k);
       if(pl.out.length){
-        b+=`<div class="wd" style="margin-top:6px;"><b>Affectation proposée</b></div>`+pl.out.map(p=>`<div class="s2l"><span>${hx(getMN(p.id))} → voiture de <b>${hx(p.carName)}</b>${p.bikeOk?'':' <small style="color:#c0392b;">(vélo : pas de place, à charger sur la remorque ou un autre véhicule)</small>'}${p.mix?' <small style="color:#9a4506;">(autre discipline)</small>':''}</span>${adm?`<button type="button" class="be" onclick="s2ApplyPlan('${k}','${p.id}')">Affecter</button>`:''}</div>`).join('');
+        b+=`<div class="wd" style="margin-top:6px;"><b>Affectation proposée</b></div>`+pl.out.map(p=>`<div class="s2l"><span>${hx(p.name)} → voiture de <b>${hx(p.carName)}</b>${p.bikeOk?'':' <small style="color:#c0392b;">(vélo : pas de place, à charger sur la remorque ou un autre véhicule)</small>'}${p.mix?' <small style="color:#9a4506;">(autre discipline)</small>':''}</span>${adm?`<button type="button" class="be" onclick="s2ApplyPlan('${k}','${p.id}|${p.idx==null?'':p.idx}')">Affecter</button>`:''}</div>`).join('');
         if(adm&&pl.out.length>1)b+=`<button type="button" class="be" style="margin-top:6px;width:100%;padding:8px;" onclick="s2ApplyPlan('${k}')">Appliquer toutes les affectations</button>`;
       }
-      if(pl.left.length)b+=red(`Pas de place pour : ${pl.left.map(u=>hx(getMN(u.id))).join(', ')}. Il faut une voiture ou des places en plus.`);
+      if(pl.left.length)b+=red(`Pas de place pour : ${pl.left.map(u=>hx(u.name)).join(', ')}. Il faut une voiture ou des places en plus.`);
       b+='</div>';
     }
     h+=blk(k==='al'?'➡️ Aller : qui est dans quelle voiture':'⬅️ Retour : qui est dans quelle voiture',b);
@@ -5111,7 +5129,7 @@ s2Text=function(ev,x){
   const S=ev.s2;let t=`⭐ ${ev.nom} — ${fmtS(ev.date)}\n👥 ${x.persons.length} personne(s)\n`;
   ['al','re'].forEach(k=>{const v=x[k];if(!v.n)return;t+=`\n${k==='al'?'➡️ ALLER':'⬅️ RETOUR'} : places ${v.used}/${v.seats} · vélos ${v.bUsed}/${v.bikes}\n`;
     v.cars.forEach(c=>{t+=`🚗 ${c.name}${c.rem?' (remorque)':''} : ${c.sUsed}/${c.seats} places, ${c.bUsed}/${c.bikes} vélos\n`;c.occ.forEach(o=>{t+=o.role==='bike'?`   - vélo de ${o.name}\n`:`   - ${o.name} (${o.role==='cond'?'conducteur':o.role==='acc'?'accompagnant':'passager'}${o.d!=='none'?', '+o.d:''})\n`;});});
-    if(v.unp.length)t+=`⚠️ À placer : ${v.unp.map(u=>getMN(u.id)).join(', ')}\n`;
+    if(v.unp.length)t+=`⚠️ À placer : ${v.unp.map(u=>u.name).join(', ')}\n`;
     if(v.seatMiss||v.bikeMiss)t+=`⚠️ Il manque ${v.seatMiss?v.seatMiss+' place(s)':''}${v.seatMiss&&v.bikeMiss?' et ':''}${v.bikeMiss?v.bikeMiss+' place(s) vélo':''}\n`;});
   const L=s2Lines(ev,x.persons).filter(l=>l.q>0);if(L.length){t+='\n💶 COÛTS\n';L.forEach(l=>{t+=`${l.l} × ${l.q} = ${rsE(l.q*l.p)}\n`;});t+=`Total : ${rsE(x.total)}\n`;}
   t+='\nPERSONNES\n'+x.persons.map(p=>`- ${p.name}${p.acc?' (accompagne '+getMN(p.reg)+')':''} · ${p.d==='none'?'sans vélo':p.d}${p.cost>0?' · '+rsE(p.cost):''}`).join('\n');
@@ -5146,17 +5164,17 @@ function s2RiskOf(ev,o){
   const dep=s2DestOf(ev,o.d,o.p)||'le lieu de départ',arr=c.a||'un autre lieu';
   return{dep,arr,msg:`Le parcours ${o.p?o.p+' km ':''}part de <b>${hx(dep)}</b> mais arrive à <b>${hx(arr)}</b>. Votre voiture resterait au départ pendant que vous roulez : il faudrait qu’un accompagnateur (qui ne roule pas) aille la récupérer. Sans cela, mieux vaut ne pas prendre votre voiture et monter avec quelqu’un d’autre.`};
 }
-function s2Risks(ev,x){const R=ev.s2r||{};return x.regs.filter(id=>R[id]&&R[id].car&&R[id].car.own).map(id=>{const r=R[id],k=s2RiskOf(ev,{d:r.d,p:r.p,tr:r.tr,own:true});return k?{id,dep:k.dep,arr:k.arr,rv:r.rv}:null;}).filter(Boolean);}
-function s2Left(ev,x){const S=ev.s2||{},R=ev.s2r||{};if(!S.nav)return[];return x.regs.filter(id=>R[id]&&R[id].car&&R[id].car.own&&s2Bike(R[id].d)&&(S2_LEG[R[id].tr]||[]).includes('al')&&((s2Cir(ev,R[id].d,R[id].p)||{}).l)).map(id=>({id,dep:s2DestOf(ev,R[id].d,R[id].p),arr:(s2Cir(ev,R[id].d,R[id].p)||{}).a||''}));}
+function s2Risks(ev,x){const R=ev.s2r||{};return x.regs.filter(id=>R[id]&&R[id].car&&R[id].car.own).map(id=>{const r=R[id],k=s2RiskOf(ev,{d:r.d,p:r.p,tr:s2EffTr(ev,r),own:true});return k?{id,dep:k.dep,arr:k.arr,rv:r.rv}:null;}).filter(Boolean);}
+function s2Left(ev,x){const S=ev.s2||{},R=ev.s2r||{};if(!S.nav)return[];return x.regs.filter(id=>R[id]&&R[id].car&&R[id].car.own&&s2Bike(R[id].d)&&(S2_LEG[s2EffTr(ev,R[id])]||[]).includes('al')&&((s2Cir(ev,R[id].d,R[id].p)||{}).l)).map(id=>({id,dep:s2DestOf(ev,R[id].d,R[id].p),arr:(s2Cir(ev,R[id].d,R[id].p)||{}).a||''}));}
 
 function s2RoleOpts(ev){return(ev.disciplines||[]).filter(d=>DISC[d]&&d!=='Marche').map(d=>`<option value="d:${d}">Participant ${hx(d)}</option>`).join('')+'<option value="acc">Accompagnant ou marcheur (sans vélo)</option><option value="ben">Bénévole (sans vélo)</option>';}
 function s2AdmAdd(ev,x){
   const R=ev.s2r||{},P=ev.participations||{};
-  const mem=MEs.filter(m=>!R[m.id]&&!x.lk[m.id]).sort((a,b)=>getMN(a.id).localeCompare(getMN(b.id)));
+  const mem=MEs.slice().sort((a,b)=>getMN(a.id).localeCompare(getMN(b.id)));
   const regs=x.regs.slice().sort((a,b)=>getMN(a).localeCompare(getMN(b)));
   return `<div class="wst" style="border:1px dashed var(--j);border-radius:10px;padding:8px;"><h4>➕ Ajouter quelqu’un à la sortie</h4>
     <div class="wd"><b>Un membre du club</b></div>
-    <select class="fi" id="s2AdmM"><option value="">Choisir le membre…</option>${mem.map(m=>`<option value="${m.id}">${hx(getMN(m.id))}</option>`).join('')}</select>
+    <select class="fi" id="s2AdmM"><option value="">Choisir le membre…</option>${mem.map(m=>`<option value="${m.id}">${hx(getMN(m.id))}${R[m.id]?' · déjà inscrit':(x.lk[m.id]?' · compté avec '+hx(getMN(x.lk[m.id])):'')}</option>`).join('')}</select>
     <select class="fi" id="s2AdmR" style="margin-top:4px;">${s2RoleOpts(ev)}</select>
     <button type="button" class="bp" style="margin-top:6px;" onclick="s2AddReg()">Continuer : voiture, places, options</button>
     <div class="wd" style="margin-top:10px;"><b>Une personne hors du club</b> <small>(elle est rattachée à un inscrit)</small></div>
@@ -5168,8 +5186,9 @@ function s2AdmAdd(ev,x){
 window.s2AddReg=()=>{
   const ev=EVs.find(e=>e.id===s2sId),id=document.getElementById('s2AdmM').value,role=document.getElementById('s2AdmR').value;
   if(!ev||!canAssign(ev))return;if(!id){showT('Choisissez d’abord le membre.');return;}
-  s2Open(ev.id,id,role==='ben'?'benev':'oui');
-  if(s2c){s2c.d=role.startsWith('d:')?role.slice(2):'none';s2c.p='';s2Render();}
+  const had=!!((ev.s2r||{})[id]);
+  s2Open(ev.id,id,role==='ben'?'benev':((ev.participations||{})[id]||'oui'));
+  if(s2c&&!had){s2c.st=role==='ben'?'benev':'oui';s2c.d=role.startsWith('d:')?role.slice(2):'none';s2c.p='';s2Render();}
 };
 window.s2AddGuestA=async()=>{
   const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
@@ -5186,19 +5205,19 @@ window.s2AddGuestA=async()=>{
   await evWrite(ev,JSON.parse(JSON.stringify({s2r:q})));
   document.getElementById('s2AdmGN').value='';showT(n+' ajouté(e), avec '+getMN(w)+'.');
 };
-window.s2Move=async(reg,idx,carId)=>{
+window.s2Move=async(reg,idx,carId,leg)=>{
   const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
-  const q=JSON.parse(JSON.stringify(ev.s2r||{}));if(!q[reg])return;idx=+idx;
-  if(idx<0){if(carId)q[reg].drv=carId;else delete q[reg].drv;}
-  else{const a=s2Arr(q[reg].acc);if(!a[idx])return;a[idx].drv=carId||'-';q[reg].acc=a;}
+  const q=JSON.parse(JSON.stringify(ev.s2r||{}));if(!q[reg])return;idx=+idx;const f=leg==='re'?'drvR':'drv';
+  if(idx<0){if(carId)q[reg][f]=carId;else if(leg==='re')q[reg][f]='-';else delete q[reg][f];}
+  else{const a=s2Arr(q[reg].acc);if(!a[idx])return;a[idx][f]=carId||'-';q[reg].acc=a;}
   await evWrite(ev,JSON.parse(JSON.stringify({s2r:q})));showT(carId?'Réaffecté(e).':'Retiré(e) de la voiture.');
 };
-window.s2MoveBike=async(reg,idx,carId)=>{
+window.s2MoveBike=async(reg,idx,carId,leg)=>{
   const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
-  const q=JSON.parse(JSON.stringify(ev.s2r||{}));if(!q[reg])return;idx=+idx;
-  if(idx<0){if(carId)q[reg].bk=carId;else delete q[reg].bk;}
-  else{const a=s2Arr(q[reg].acc);if(!a[idx])return;if(carId)a[idx].bk=carId;else delete a[idx].bk;q[reg].acc=a;}
-  await evWrite(ev,JSON.parse(JSON.stringify({s2r:q})));showT(carId?'Vélo déplacé.':'Vélo remis dans sa voiture.');
+  const q=JSON.parse(JSON.stringify(ev.s2r||{}));if(!q[reg])return;idx=+idx;const f=leg==='re'?'bkR':'bk';
+  if(idx<0){if(carId)q[reg][f]=carId;else delete q[reg][f];}
+  else{const a=s2Arr(q[reg].acc);if(!a[idx])return;if(carId)a[idx][f]=carId;else delete a[idx][f];q[reg].acc=a;}
+  await evWrite(ev,JSON.parse(JSON.stringify({s2r:q})));showT(carId?'Vélo déplacé.':'Vélo remis avec sa personne.');
 };
 
 window.__s2=true;
