@@ -4231,7 +4231,7 @@ function s2Calc(ev){
     const trav=regs.filter(id=>(S2_LEG[trOf(id)]||[]).includes(k));
     const carsM={};
     const cars=trav.filter(id=>R[id].car&&R[id].car.own).map(id=>{const r=R[id],c=r.car;
-      const o={id,name:getMN(id),dest:s2Bike(r.d)?s2DestOf(ev,r.d,r.p):'',cond:c.cond!==false,rem:!!c.rem,ph:(+c.ph||0)+(+c.pf||0),pf:0,seats:(+c.ph||0)+(+c.pf||0),bikes:(+c.pv||0)+(c.rem?remCap:0),d:r.d||'none',sUsed:0,bUsed:0,ps:[],occ:[]};
+      const o={id,name:getMN(id),dest:s2Bike(r.d)?s2DestOf(ev,r.d,r.p):'',cond:c.cond!==false,rem:!!c.rem,ph:(+c.ph||0)+(+c.pf||0),pf:0,seats:(+c.ph||0)+(+c.pf||0),bikes:(+c.pv||0)+(s2Bike(r.d)?1:0)+(c.rem?remCap:0),d:r.d||'none',sUsed:0,bUsed:0,ps:[],occ:[]};
       carsM[id]=o;return o;});
     const ents=[];
     trav.forEach(id=>{const r=R[id],own=!!(r.car&&r.car.own),v0=pick(r,sf,'drv'),rd=(!own&&carsM[v0])?v0:null;
@@ -4386,7 +4386,7 @@ function s2Render(){
       h+=`<label class="admchk"><input type="checkbox" ${c.cond?'checked':''} onchange="s2S('cond',this.checked)"> Je suis le conducteur</label>`;
       if(S.rem)h+=`<label class="admchk"><input type="checkbox" ${c.rem?'checked':''} onchange="s2S('rem',this.checked)"> 🚛 Je prends la remorque du club (+${+S.rem||6} vélos)</label>`;
       h+=`<div class="fs"><label class="fl">Places assises (hors moi)</label><input class="fi" type="number" min="0" value="${c.ph}" onchange="s2S('ph',this.value)"></div>`;
-      h+=`<div class="fs"><label class="fl">Places pour vélos (hors le mien)${S.rem&&c.rem?' — remorque en plus':''}</label><input class="fi" type="number" min="0" value="${c.pv}" onchange="s2S('pv',this.value)"></div>`;
+      h+=`<div class="fs"><label class="fl">Places pour vélos (hors le mien : le mien est compté en plus)${S.rem&&c.rem?' — remorque en plus':''}</label><input class="fi" type="number" min="0" value="${c.pv}" onchange="s2S('pv',this.value)"></div>`;
       h+=`<div class="hint">Vos accompagnants (ci-dessous) prennent place dans votre voiture : ils sont déduits de vos places.</div>`;
     }else if(c.own==='n'){
       const dr=s2Drivers(ev,c);
@@ -4968,7 +4968,7 @@ try{const c=localStorage.getItem('lc_design');if(c)desApply(JSON.parse(c));}catc
 function s2OccKm(ev,o){const c=ev.choix&&o.m&&ev.choix[o.m];return c&&c.p?' '+c.p+' km':'';}
 function s2Plan(ev,x,k){
   const v=x[k],R=ev.s2r||{};
-  const cars=v.cars.map(c=>({id:c.id,name:c.name,dest:c.dest||'',free:c.seats-c.sUsed,bfree:c.bikes-c.bUsed,discs:new Set(c.occ.filter(o=>o.bike&&DISC[o.d]).map(o=>o.d))}));
+  const cars=v.cars.map(c=>({id:c.id,name:c.name,rem:c.rem,dest:c.dest||'',free:c.seats-c.sUsed,bfree:c.bikes-c.bUsed,discs:new Set(c.occ.filter(o=>o.bike&&DISC[o.d]).map(o=>o.d))}));
   const out=[],left=[];
   v.unp.slice().sort((a,b)=>b.n-a.n).forEach(u=>{
     const d=u.idx!=null?'none':(R[u.id]||{}).d,bk=s2Bike(d);let best=null,bs=-1e9;
@@ -4983,7 +4983,9 @@ function s2Plan(ev,x,k){
     if(best){
       const mix=bk&&best.discs.size>0&&!best.discs.has(d);
       best.free-=u.n;best.bfree-=u.b;if(bk)best.discs.add(d);
-      out.push({id:u.id,idx:u.idx,name:u.name,car:best.id,carName:best.name,bikeOk:best.bfree>=0,mix});
+      let bkc=null;
+      if(best.bfree<0&&u.b===1&&u.idx==null){const o=cars.filter(c=>c!==best&&c.bfree>=1).sort((a,b)=>(b.rem?1:0)-(a.rem?1:0)||b.bfree-a.bfree)[0];if(o){o.bfree--;best.bfree++;bkc=o;}}
+      out.push({id:u.id,idx:u.idx,name:u.name,car:best.id,carName:best.name,bikeOk:best.bfree>=0,mix,bk:bkc?bkc.id:null,bkLb:bkc?(bkc.rem?'sur la remorque de ':'dans la voiture de ')+bkc.name:''});
     }else left.push(u);
   });
   return{out,left};
@@ -4992,7 +4994,7 @@ window.s2ApplyPlan=async(k,only)=>{
   const ev=EVs.find(e=>e.id===s2sId);if(!ev||!canAssign(ev))return;
   const x=s2Calc(ev),pl=s2Plan(ev,x,k),q=JSON.parse(JSON.stringify(ev.s2r||{})),f=k==='re'?'drvR':'drv';let n=0;
   pl.out.forEach(p=>{const key=p.id+'|'+(p.idx==null?'':p.idx);if(only&&only!==key)return;if(!q[p.id])return;
-    if(p.idx==null){q[p.id][f]=p.car;n++;}else{const a=s2Arr(q[p.id].acc);if(a[p.idx]){a[p.idx][f]=p.car;q[p.id].acc=a;n++;}}});
+    if(p.idx==null){q[p.id][f]=p.car;if(p.bk)q[p.id][k==='re'?'bkR':'bk']=p.bk;n++;}else{const a=s2Arr(q[p.id].acc);if(a[p.idx]){a[p.idx][f]=p.car;q[p.id].acc=a;n++;}}});
   if(!n)return;
   await evWrite(ev,JSON.parse(JSON.stringify({s2r:q})));
   showT(n+' personne'+(n>1?'s':'')+' affectée'+(n>1?'s':'')+'.');
@@ -5098,7 +5100,7 @@ s2SumRender=function(){
       b+=`<div class="wst" style="margin-top:6px;"><h4 style="font-size:13px;">À placer</h4>`+v.unp.map(u=>{const r=R[u.id]||{};return `<div class="s2l"><span>${u.idx==null&&s2Bike(r.d)?'🚴':'🚶'} <b>${hx(u.name)}</b>${u.idx==null&&u.n>1?' + '+(u.n-1)+' accompagnant'+(u.n>2?'s':''):''} <small>· ${u.n} place${u.n>1?'s':''}${u.b?' · '+u.b+' vélo'+(u.b>1?'s':''):''}</small></span>${adm?`<button type="button" class="be" onclick="s2Open('${ev.id}','${u.id}','${P[u.id]||'oui'}')">✏️ Modifier</button>`:''}</div>`;}).join('');
       const pl=s2Plan(ev,x,k);
       if(pl.out.length){
-        b+=`<div class="wd" style="margin-top:6px;"><b>Affectation proposée</b></div>`+pl.out.map(p=>`<div class="s2l"><span>${hx(p.name)} → voiture de <b>${hx(p.carName)}</b>${p.bikeOk?'':' <small style="color:#c0392b;">(vélo : pas de place, à charger sur la remorque ou un autre véhicule)</small>'}${p.mix?' <small style="color:#9a4506;">(autre discipline)</small>':''}</span>${adm?`<button type="button" class="be" onclick="s2ApplyPlan('${k}','${p.id}|${p.idx==null?'':p.idx}')">Affecter</button>`:''}</div>`).join('');
+        b+=`<div class="wd" style="margin-top:6px;"><b>Affectation proposée</b></div>`+pl.out.map(p=>`<div class="s2l"><span>${hx(p.name)} → voiture de <b>${hx(p.carName)}</b>${p.bk?' <small>(son vélo : '+hx(p.bkLb)+')</small>':(p.bikeOk?'':' <small style="color:#c0392b;">(vélo : plus de place, à charger sur la remorque ou un autre véhicule)</small>')}${p.mix?' <small style="color:#9a4506;">(autre discipline)</small>':''}</span>${adm?`<button type="button" class="be" onclick="s2ApplyPlan('${k}','${p.id}|${p.idx==null?'':p.idx}')">Affecter</button>`:''}</div>`).join('');
         if(adm&&pl.out.length>1)b+=`<button type="button" class="be" style="margin-top:6px;width:100%;padding:8px;" onclick="s2ApplyPlan('${k}')">Appliquer toutes les affectations</button>`;
       }
       if(pl.left.length)b+=red(`Pas de place pour : ${pl.left.map(u=>hx(u.name)).join(', ')}. Il faut une voiture ou des places en plus.`);
