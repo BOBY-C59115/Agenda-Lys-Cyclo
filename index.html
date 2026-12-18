@@ -453,7 +453,7 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
 .s2sel{width:auto;min-width:64px;padding:4px 6px;}
 .s2l{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(128,150,170,.2);}
 .s2pay{font-size:11px;white-space:nowrap;}
-.bkbar{display:flex;gap:14px;align-items:center;margin:0 0 4px;}
+.bkbar{display:flex;gap:14px;align-items:center;margin:0 0 4px;position:sticky;top:52px;z-index:90;background:var(--bg,#fff);padding:6px 0;}
 .agnote{background:rgba(204,255,0,.12);border:1px solid var(--j);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.4;margin:6px 0 8px;}
 .s2r{padding:8px 10px;border:1px solid #cfe0ee;border-radius:10px;margin:5px 0;min-height:40px;align-items:center;}
 .s2r:has(input:checked){background:rgba(204,255,0,.22);border-color:var(--j);}
@@ -642,6 +642,7 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
     <div class="asec">
       <div class="imp-note" id="admBarSum" style="margin-top:0;"></div>
       <label class="admchk"><input type="checkbox" id="admBarTodo" onchange="admRenderBar()"> Afficher seulement les dates à compléter</label>
+      <div id="admBarSms"></div>
       <div id="admBarList"></div>
     </div>
   </div>
@@ -4136,9 +4137,9 @@ function s2Draw(){
   s2Sync();
   const us=s2UnitsF();
   el.innerHTML=us.length?us.map(u=>{
-    if(!s2f.tr[u.key])s2f.tr[u.key]=(s2f.tr[u.d]&&s2f.tr[u.d].slice())||['vv','cc'];
+    if(!s2f.tr[u.key])s2f.tr[u.key]=(s2f.tr[u.d]&&s2f.tr[u.d].slice())||(u.d==='Marche'?['cc']:['vv','cc']);
     const c=s2f.cir[u.key]||{l:0,a:''};
-    return`<div class="s2dr"><b>${u.l}</b>${S2_TR.filter(x=>x[0]!=='na').map(([k,l])=>`<label class="admchk"><input type="checkbox" class="s2tc" data-d="${u.key}" value="${k}" ${s2f.tr[u.key].includes(k)?'checked':''}> ${l}</label>`).join('')}
+    return`<div class="s2dr"><b>${u.l}</b>${S2_TR.filter(x=>u.d==='Marche'?(x[0]==='cc'||x[0]==='na'):x[0]!=='na').map(([k,l])=>`<label class="admchk"><input type="checkbox" class="s2tc" data-d="${u.key}" value="${k}" ${s2f.tr[u.key].includes(k)?'checked':''}> ${l}</label>`).join('')}
       <div class="fs"><label class="fl">Le parcours</label><select class="fi s2cir" data-d="${u.key}"><option value="0" ${c.l?'':'selected'}>Revient au lieu de départ (boucle)</option><option value="1" ${c.l?'selected':''}>Arrive ailleurs (les voitures laissées au départ ne sont pas à l’arrivée)</option></select>
       <input class="fi s2arr" data-d="${u.key}" maxlength="80" placeholder="Lieu d’arrivée si différent (ex : Roubaix)" value="${hx(c.a||'')}"></div></div>`;
   }).join(''):'<div class="hint">⚠️ Cochez au moins une discipline plus haut (VTT, Route…).</div>';
@@ -4172,7 +4173,7 @@ function s2Read(){
   const num=(id,d)=>{const v=parseFloat(String(g(id).value).replace(',','.'));return isNaN(v)||v<0?d:v;};
   const int=(id,d)=>{const v=parseInt(g(id).value);return isNaN(v)||v<0?d:v;};
   const tr={},cir={};
-  s2UnitsF().forEach(u=>{const a=(s2f.tr[u.key]||[]).filter(c=>S2_TRL[c]);tr[u.key]=a.length?a:['vv'];const c=s2f.cir[u.key];if(c&&(c.l||c.a)){const o={l:c.l?1:0};if(c.a)o.a=c.a;cir[u.key]=o;}});
+  s2UnitsF().forEach(u=>{const a=(s2f.tr[u.key]||[]).filter(c=>S2_TRL[c]);tr[u.key]=a.length?a:[u.d==='Marche'?'cc':'vv'];const c=s2f.cir[u.key];if(c&&(c.l||c.a)){const o={l:c.l?1:0};if(c.a)o.a=c.a;cir[u.key]=o;}});
   const o={butoir:g('evS2B').value||null,tr};
   if(Object.keys(cir).length)o.cir=cir;
   if(g('evS2Nav').checked)o.nav=true;
@@ -4268,10 +4269,11 @@ function s2Allowed(ev,d,p){
   if(d&&d!=='none'){
     if(p&&t[d+'|'+p])a=s2Arr(t[d+'|'+p]).slice();
     else if(t[d])a=s2Arr(t[d]).slice();
+    else if(d==='Marche')a=['cc'];
     else{a=[...new Set(Object.keys(t).filter(k=>k.split('|')[0]===d).flatMap(k=>s2Arr(t[k])))];if(!a.length)a=[...new Set(Object.values(t).flatMap(s2Arr))];}
   }else a=['cc'];
   if(!a.length)a=['vv'];
-  return S2_TR.map(x=>x[0]).filter(c=>c!=='na'&&a.includes(c));
+  return S2_TR.map(x=>x[0]).filter(c=>(c!=='na'||d==='Marche')&&a.includes(c));
 }
 function s2EffTr(ev,r){
   if(!r||!r.d||r.d==='none')return r&&r.tr;
@@ -5222,6 +5224,24 @@ window.s2MoveBike=async(reg,idx,carId,leg)=>{
   await evWrite(ev,JSON.parse(JSON.stringify({s2r:q})));showT(carId?'Vélo déplacé.':'Vélo remis avec sa personne.');
 };
 
+
+/* Rappel SMS aux barmen (liens sms: pré-remplis) */
+function barSmsMsg(m,ds){
+  const pr=(m.prenom||m.pseudo||'').toString();const pn=pr?pr.charAt(0)+pr.slice(1).toLowerCase():'';
+  return `Salut ${pn} ! 🍺 Le bar du club t'attend ${fmtL(ds)}. Pas de panique : ouvre l'appli Bar Lys-Cyclo ${BAR_URL}, appuie sur "Je tiens le bar", et les commandes arrivent toutes seules sur ton écran. Tu encaisses en un clic (espèces ou CB) et tu clôtures à la fin. Merci de nous dépanner, le club compte sur toi ! 🚴`.replace(/—/g,'-');
+}
+window.admBarSmsRender=()=>{
+  const el=document.getElementById('admBarSms');if(!el)return;
+  const st=admBarStats(8);let h='';
+  st.days.forEach(ds=>{
+    if(BSs[ds]===false)return;
+    const bd=BAs[ds]||{};
+    const L=[bd.b1,bd.b2].filter(Boolean).map(id=>{const m=MEs.find(x=>x.id===id);return m&&m.tel?`<a class="btn" style="display:inline-block;margin:3px 4px 3px 0;padding:6px 10px;font-size:12px;text-decoration:none" href="sms:${String(m.tel).replace(/\s/g,'')}?&body=${encodeURIComponent(barSmsMsg(m,ds))}">📱 ${admEsc(getMN(id))}</a>`:''}).join('');
+    if(L)h+=`<div style="margin-bottom:6px"><span style="font-size:11px;font-weight:700">${fmtL(ds)}</span><br>${L}</div>`;
+  });
+  el.innerHTML=h?`<div class="imp-note" style="margin-top:8px"><b>📱 Rappel SMS aux barmen</b><br>Touchez un nom : votre messagerie s'ouvre avec un message amical déjà écrit (comment prendre le bar). Il suffit d'envoyer.<div style="margin-top:6px">${h}</div></div>`:'';
+};
+{const _rb=window.admRenderBar;window.admRenderBar=function(){_rb();try{admBarSmsRender();}catch(e){}};}
 window.__s2=true;
 </script>
 </body>
