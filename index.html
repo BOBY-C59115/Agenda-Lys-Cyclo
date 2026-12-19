@@ -489,7 +489,7 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
 <nav>
   <button class="nb active" id="nav0" onclick="sv('accueil',0)"><span class="ni">🏠</span>Accueil</button>
   <button class="nb" id="nav1" onclick="sv('agenda',1)"><span class="ni">📅</span>Agenda</button>
-  <button class="nb" id="nav3" onclick="sv('bar',3)"><span class="ni">🍺</span>Bar</button>
+  <button class="nb" id="nav3" onclick="barMenu()"><span class="ni">🍺</span>Bar</button>
   <button class="nb" id="nav9" onclick="sv('plus',9)"><span class="ni">➕</span>Plus</button>
   <button class="nb htab" id="nav7" onclick="sv('admin',7)"><span class="ni">⚙️</span>Admin</button>
 </nav>
@@ -2363,16 +2363,15 @@ function renderDashboard(){
   const barAlerts=nextBarDays(6).filter(ds=>BSs[ds]!==false&&!BAs[ds]?.b1&&!BAs[ds]?.b2).length;
   const b=[
     [DI('agenda','📅'),'Agenda','Liste, recherche',"sv('agenda',1)",'',0],
-    [DI('bar','🍺'),'Bar',isA?'Gérer le bar':'M’inscrire',"sv('bar',3)",'',isA?barAlerts:0],
+    [DI('bar','🍺'),'Bar','Commander, bénévoles, caisse',"barMenu()",'',isA?barAlerts:0],
     ...(isA?[[DI('membres','👥'),'Membres','Annuaire du club',"sv('membres',9)",'',0],[DI('stats','📊'),'Stats','Statistiques',"sv('stats',9)",'',0]]:[]),
-    [DI('boissons','🍻'),'Boissons','Commander au bar',"openBarApp()",'',0],
     [DI('profil','👤'),'Profil','Mes informations',"sv('profil',9)",'',0]];
   if(isA){b.push([DI('com','📣'),'Com','Posts réseaux',"openCom()",'dash-sup',0]);b.push([DI('creer','➕'),'Créer','Nouvel évènement',"openCreate()",'dash-add',0]);b.push([DI('admin','⚙️'),'Admin','Évènements, membres, bar',"sv('admin',7)",'dash-sup',0]);}
   grid.innerHTML=b.map(([i,l,s,fn,c,n])=>`<div class="dash-btn ${c}" onclick="${fn}">${n>0?`<div class="dash-badge">${n}</div>`:''}<div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
 }
 function renderPlus(){
   const g=document.getElementById('plusGrid');if(!g)return;
-  g.innerHTML=[...(isAdm()?[[DI('membres','👥'),'Membres','Annuaire du club',"sv('membres',9)"],[DI('stats','📊'),'Stats','Statistiques',"sv('stats',9)"]]:[]),[DI('profil','👤'),'Profil','Mes informations',"sv('profil',9)"],[DI('boissons','🍻'),'Boissons','Commander au bar',"openBarApp()"],[DI('avis','💡'),'Mon avis','Idée ou souci',"avisOpen()"]].map(([i,l,s,fn])=>`<div class="dash-btn" onclick="${fn}"><div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
+  g.innerHTML=[...(isAdm()?[[DI('membres','👥'),'Membres','Annuaire du club',"sv('membres',9)"],[DI('stats','📊'),'Stats','Statistiques',"sv('stats',9)"]]:[]),[DI('profil','👤'),'Profil','Mes informations',"sv('profil',9)"],[DI('avis','💡'),'Mon avis','Idée ou souci',"avisOpen()"]].map(([i,l,s,fn])=>`<div class="dash-btn" onclick="${fn}"><div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s}</div></div>`).join('');
 }
 
 
@@ -5242,6 +5241,29 @@ window.admBarSmsRender=()=>{
   el.innerHTML=h?`<div class="imp-note" style="margin-top:8px"><b>📱 Rappel SMS aux barmen</b><br>Touchez un nom : votre messagerie s'ouvre avec un message amical déjà écrit (comment prendre le bar). Il suffit d'envoyer.<div style="margin-top:6px">${h}</div></div>`:'';
 };
 {const _rb=window.admRenderBar;window.admRenderBar=function(){_rb();try{admBarSmsRender();}catch(e){}};}
+
+/* Menu unique "Bar" */
+window.barMenu=()=>{
+  if(!CU)return;
+  const T=isoL(new Date()),bd=BAs[T]||{};
+  const mine=[bd.b1,bd.b2].includes(CU.id),adm=isAdm();
+  const it=(ic,t,sub,fn)=>`<button class="bmi" onclick="closeBarMenu();${fn}"><span class="bmie">${ic}</span><span><b>${t}</b><br><small>${sub}</small></span></button>`;
+  let h=it('🍻','Commander mes boissons','Au bar, depuis mon téléphone',"openBarApp()")+
+        it('🙋','M’inscrire comme bénévole','Choisir une date de bar',"sv('bar',3)");
+  if(mine||adm)h+=it('🛎️','Tenir le bar','Prise de poste, commandes, encaissements',"openBarApp('"+T+"','bar')")+
+        it('💶','Caisse du service','Fond, comptage, dépôt en banque',"openBarApp('"+T+"','caisse')")+
+        it('🧾','Additions impayées','Toutes dates',"openBarApp('"+T+"','dettes')");
+  if(adm)h+=it('📚','Historique caisse et impayés','Bureau et superviseurs',"openBarApp('"+T+"','histo')")+
+        it('✏️','Gérer les bénévoles','Planning complet',"sv('admin',7);setTimeout(()=>admGo('bar'),50)");
+  closeBarMenu();
+  const d=document.createElement('div');d.id='barMenuOv';
+  d.style.cssText='position:fixed;inset:0;background:rgba(15,35,66,.55);z-index:500;display:flex;align-items:flex-end;justify-content:center;';
+  d.onclick=e=>{if(e.target===d)closeBarMenu()};
+  d.innerHTML=`<div style="background:var(--bc,#fff);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:14px 14px 22px;max-height:85vh;overflow:auto;"><div style="font-weight:800;font-size:17px;margin-bottom:10px;">🍺 Bar Lys-Cyclo</div>${h}<button class="bmi" style="justify-content:center;background:var(--b);" onclick="closeBarMenu()">Fermer</button></div>`;
+  document.body.appendChild(d);
+};
+window.closeBarMenu=()=>{const d=document.getElementById('barMenuOv');if(d)d.remove();};
+{const st=document.createElement('style');st.textContent='.bmi{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 12px;margin-bottom:8px;border:1px solid var(--bb);border-radius:12px;background:var(--bm);font:inherit;color:var(--t);cursor:pointer}.bmie{font-size:26px}.bmi small{color:var(--td)}';document.head.appendChild(st);}
 window.__s2=true;
 </script>
 </body>
