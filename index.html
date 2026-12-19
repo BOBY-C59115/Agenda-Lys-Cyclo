@@ -460,6 +460,24 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
 .s2err{outline:2px solid #e53935;outline-offset:2px;border-radius:10px;}
 .s2det summary{cursor:pointer;font-weight:700;font-size:13px;padding:8px 0;color:var(--j);}
 .s2add{display:flex;flex-direction:column;gap:6px;margin-top:4px;}
+
+.hcols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.hcol{background:var(--bc);border:1px solid var(--bb);border-radius:var(--ra);padding:9px 8px;display:flex;flex-direction:column;gap:4px;min-width:0;}
+.hcol.v{border-top:4px solid #2e9e4f;}.hcol.r{border-top:4px solid #1d5fd1;}
+.hcol .hct{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.5px;}
+.hcol .hcd{font-size:12px;font-weight:700;color:var(--j);}
+.hcol .hcn{font-size:13px;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.hcol .hcv{font-size:11px;color:var(--td);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hst{font-size:12px;font-weight:800;padding:5px 6px;border-radius:8px;text-align:center;background:#fff3d6;color:#8a5a00;}
+.hst.o{background:#dff5e5;color:#17703a;}.hst.n{background:#fde3e1;color:#a52019;}
+.hbt{display:flex;gap:4px;}.hbt button{flex:1;font:inherit;font-size:12px;font-weight:700;padding:6px 2px;border-radius:8px;border:1px solid var(--bb);background:var(--bm);color:var(--t);}
+.hbt button.det{flex:1.3;background:var(--j);color:#fff;border-color:var(--j);}
+.htick{background:linear-gradient(135deg,#fff7e0,#ffeec2);border:1px solid #f0c75e;border-radius:var(--ra);padding:9px 12px;margin-bottom:9px;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;color:#5b3d00;font-size:13px;font-weight:700;}
+.htick .tt{flex:1;animation:tkin .4s;}.htick .dots{display:flex;gap:4px;}.htick .dots i{width:6px;height:6px;border-radius:50%;background:#d9b04a;opacity:.5}.htick .dots i.on{opacity:1;background:#8a5a00}
+@keyframes tkin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hdov{position:fixed;inset:0;background:rgba(15,35,66,.55);z-index:500;display:flex;align-items:flex-end;justify-content:center;}
+.hdov>div{background:var(--b);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:12px;max-height:88vh;overflow:auto;}
+.wb{padding:6px 9px;margin-bottom:7px;}
 </style>
 </head>
 <body>
@@ -498,15 +516,16 @@ input::placeholder,textarea::placeholder{color:#4a5f82;opacity:1;}
   <!-- BANDEAU BIENVENUE -->
   <div class="wb"><div class="wav" id="wAv"></div><div class="wt"><h2 id="wMsg">Bienvenue !</h2><p id="wSub"></p></div></div>
 
-  <div id="homeAdm"></div>
-  <div id="homeAnn"></div>
-  <div id="homeBar"></div>
-  <div class="stitle" id="homeWkT">🚴 Cette semaine</div>
-  <div class="fb" id="homeFb"></div>
-  <div id="homeWk"></div>
-  <div id="homeSoon"></div>
-  <div class="stitle" style="margin-top:8px;">Accès rapides</div>
+  <div id="homeTick"></div>
+  <div id="homeCards"></div>
   <div class="dash-grid" id="dashGrid"></div>
+  <div id="homeAdmWrap">
+    <div class="stitle" id="homeAdmT" style="margin-top:6px;">Réservé au bureau</div>
+    <div id="homeAdm"></div>
+    <div id="homeAnn"></div>
+    <div class="dash-grid" id="dashAdm"></div>
+  </div>
+  <div style="display:none"><div id="homeBar"></div><div id="homeWkT"></div><div id="homeFb"></div><div id="homeWk"></div><div id="homeSoon"></div></div>
 </div>
 
 <div id="view-agenda" class="view">
@@ -5264,6 +5283,81 @@ window.barMenu=()=>{
 };
 window.closeBarMenu=()=>{const d=document.getElementById('barMenuOv');if(d)d.remove();};
 {const st=document.createElement('style');st.textContent='.bmi{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 12px;margin-bottom:8px;border:1px solid var(--bb);border-radius:12px;background:var(--bm);font:inherit;color:var(--t);cursor:pointer}.bmie{font-size:26px}.bmi small{color:var(--td)}';document.head.appendChild(st);}
+
+/* ===== NOUVEL ACCUEIL ===== */
+let tkItems=[],tkI=0,tkTimer=null,tkPause=false;
+function tkDraw(){
+  const h=document.getElementById('homeTick');if(!h)return;
+  if(!tkItems.length){h.innerHTML='';return;}
+  tkI%=tkItems.length;const it=tkItems[tkI];
+  h.innerHTML=`<div class="htick" onclick="${it.fn||''}" ontouchstart="tkPause=true" ontouchend="setTimeout(()=>tkPause=false,4000)" onmouseenter="tkPause=true" onmouseleave="tkPause=false"><span class="tt" key="${tkI}">${it.t}</span>${tkItems.length>1?`<span class="dots">${tkItems.map((_,i)=>`<i class="${i===tkI?'on':''}"></i>`).join('')}</span>`:''}</div>`;
+}
+window.tkPause=false;
+function homeTicker(T){
+  const L=[];
+  const fest=EVs.filter(e=>(e.type==='festif'||e.type==='club')&&e.date>=T).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,2);
+  fest.forEach(e=>L.push({t:`${e.type==='festif'?'🎉':'🛠️'} ${hx(fmtS(e.date))} : ${hx(e.nom)} <u>détail</u>`,fn:`homeDetail('${e.id}')`}));
+  const days=nextBarDays(14).filter(ds=>ds>=T);
+  const td=days.find(ds=>ds===T);
+  if(td&&BSs[td]!==false&&[(BAs[td]||{}).b1,(BAs[td]||{}).b2].includes(CU.id))L.push({t:'🍺 Vous tenez le bar aujourd’hui : ouvrir <u>le menu</u>',fn:'barMenu()'});
+  const need=days.find(ds=>BSs[ds]!==false&&!((BAs[ds]||{}).b1&&(BAs[ds]||{}).b2));
+  if(need)L.push({t:`🍺 Le bar du ${hx(lcf(fmtL(need)))} cherche un bénévole : <u>je m’inscris</u>`,fn:"sv('bar',3)"});
+  const cl=days.find(ds=>BSs[ds]===false);
+  if(cl)L.push({t:`⚠️ Bar fermé le ${hx(lcf(fmtL(cl)))}`,fn:''});
+  if(!L.length)L.push({t:'👋 Bienvenue au club Lys-Cyclo !',fn:"sv('agenda',1)"});
+  return L;
+}
+function homeCol(disc,T){
+  const cls=disc==='VTT'?'v':'r',ic=disc==='VTT'?'🟢':'🔵';
+  const ev=EVs.filter(e=>e.type==='sportif'&&e.date>=T&&(e.disciplines||[]).includes(disc)).sort((a,b)=>a.date.localeCompare(b.date)||String(a.heure).localeCompare(String(b.heure)))[0];
+  if(!ev)return `<div class="hcol ${cls}"><div class="hct">${ic} ${disc}</div><div class="hcn">Pas de sortie prévue</div><div class="hbt"><button class="det" onclick="sv('agenda',1)">Agenda</button></div></div>`;
+  const my=(ev.participations&&ev.participations[CU.id])||'';
+  const st=my==='oui'?['o','✅ Je participe']:my==='non'?['n','❌ Absent']:my==='nsp'?['','🤔 Peut-être']:my==='benev'?['o','🙌 Bénévole']:['','❔ À répondre'];
+  const ks=(typeof kmSummary==='function'&&kmSummary(ev))||'';
+  return `<div class="hcol ${cls}"><div class="hct">${ic} ${disc}</div><div class="hcd">${hx(fmtS(ev.date))}${/^\d/.test(ev.heure||'')?' · '+hx(ev.heure):''}</div><div class="hcn">${hx(ev.nom)}</div><div class="hcv">📍 ${hx(cityOf(ev.lieu)||'Lieu à confirmer')}${ks?' · '+ks:''}</div><div class="hst ${st[0]}">${st[1]}</div><div class="hbt"><button onclick="setPart('${ev.id}','oui')">✅</button><button onclick="setPart('${ev.id}','non')">❌</button><button class="det" onclick="homeDetail('${ev.id}')">Détail</button></div></div>`;
+}
+window.homeDetail=id=>{
+  const ev=EVs.find(e=>e.id===id);if(!ev)return;closeHomeDetail();
+  const d=document.createElement('div');d.className='hdov';d.id='hdov';d.dataset.ev=id;
+  d.onclick=e=>{if(e.target===d)closeHomeDetail()};
+  d.innerHTML=`<div>${shortCard(ev)}<button class="bmi" style="justify-content:center" onclick="closeHomeDetail()">Fermer</button></div>`;
+  document.body.appendChild(d);
+};
+window.closeHomeDetail=()=>{const d=document.getElementById('hdov');if(d)d.remove();};
+renderHome=function(){
+  const hc=document.getElementById('homeCards');if(!hc||!CU)return;
+  const T=isoL(new Date());
+  hc.innerHTML=`<div class="hcols">${homeCol('VTT',T)}${homeCol('Route',T)}</div>`;
+  tkItems=homeTicker(T);tkDraw();
+  if(!tkTimer)tkTimer=setInterval(()=>{if(tkPause||tkItems.length<2)return;tkI++;tkDraw();},5000);
+  const adm=document.getElementById('homeAdm');
+  const wrap=document.getElementById('homeAdmWrap');
+  const A=isAdm();
+  if(wrap)wrap.style.display=(A||canAnn())?'':'none';
+  if(adm){let h='';
+    if(A){
+      const empty=nextBarDays(6).filter(ds=>BSs[ds]!==false&&!(BAs[ds]&&(BAs[ds].b1||BAs[ds].b2))).length;
+      const dec=EVs.filter(e=>e.barMode==='decider'&&(e.date||'')>=T&&e.type!=='club').length;
+      const go="sv('admin',7);admGo('bar')";
+      if(DEMs.length)h+=`<span class="hchip" onclick="sv('admin',7);admGo('membres')">📨 ${DEMs.length} demande${DEMs.length>1?'s':''} d’accès à valider ›</span>`;
+      if(empty)h+=`<span class="hchip" onclick="${go}">🍺 ${empty} date${empty>1?'s':''} de bar sans bénévole ›</span>`;
+      if(dec)h+=`<span class="hchip" onclick="${go}">❓ ${dec} évènement${dec>1?'s':''} : bar à décider ›</span>`;}
+    adm.innerHTML=h?`<div class="hadm"><div class="hadt">À traiter</div>${h}</div>`:'';}
+  const an=document.getElementById('homeAnn');if(an)an.innerHTML=canAnn()?`<button class="hann" onclick="openAnn()">📣 Annoncer la semaine aux adhérents</button>`:'';
+  const od=document.getElementById('hdov');if(od)homeDetail(od.dataset.ev);
+};
+renderDashboard=function(){
+  const g=document.getElementById('dashGrid'),ga=document.getElementById('dashAdm');if(!g||!CU)return;
+  const isA=isAdm(),T=isoL(new Date());
+  const barAlerts=nextBarDays(6).filter(ds=>BSs[ds]!==false&&!BAs[ds]?.b1&&!BAs[ds]?.b2).length;
+  const m=[[DI('agenda','📅'),'Agenda','Toutes les sorties',"sv('agenda',1)",'',0],
+    [DI('bar','🍺'),'Bar','Commander, bénévoles',"barMenu()",'',isA?barAlerts:0],
+    [DI('profil','👤'),'Profil','Mes informations',"sv('profil',9)",'',0]];
+  const a=isA?[[DI('creer','➕'),'Créer','Nouvel évènement',"openCreate()",'dash-add',0],[DI('membres','👥'),'Membres','Annuaire',"sv('membres',9)",'',0],[DI('stats','📊'),'Stats','Statistiques',"sv('stats',9)",'',0],[DI('com','📣'),'Com','Posts réseaux',"openCom()",'dash-sup',0],[DI('admin','⚙️'),'Admin','Évènements, membres, bar',"sv('admin',7)",'dash-sup',0]]:[];
+  const f=b=>b.map(([i,l,s2,fn,c,n])=>`<div class="dash-btn ${c}" onclick="${fn}">${n>0?`<div class="dash-badge">${n}</div>`:''}<div class="dash-icon">${i}</div><div class="dash-label">${l}</div><div class="dash-sub">${s2}</div></div>`).join('');
+  g.innerHTML=f(m);if(ga)ga.innerHTML=f(a);
+};
+{const _sp=window.setPart;window.setPart=async function(a,b){const r=await _sp.apply(this,arguments);try{renderHome();}catch(e){}return r;};}
 window.__s2=true;
 </script>
 </body>
