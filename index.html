@@ -5444,6 +5444,97 @@ window.partCopy=async id=>{const ev=EVs.find(e=>e.id===id);if(!ev)return;const t
     b.insertAdjacentHTML('afterbegin',`<div class="plg"><h4>🎟️ Invités extérieurs (${iv.length})</h4><div>${iv.map(v=>hx(v.n)+' <small>· '+hx(v.o)+'</small>'+((v.a||[]).length?`<div class="paccs">↳ avec ${v.a.map(x=>hx(x.n)+(x.t==='e'?' (enfant)':'')).join(', ')}</div>`:'')+(adm?` <a style="font-size:10px;cursor:pointer;" onclick="ivDel('${ev.id}','${v.k}')">✕ retirer</a>`:'')).join('<br>')}</div></div>`);}}
   if(canAssign(ev))b.insertAdjacentHTML('afterbegin',`<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap"><button type="button" class="bp" style="flex:1;min-width:130px" onclick="apOpen('${ev.id}')">➕ AJOUTER QUELQU’UN</button><button type="button" class="be" style="flex:1;min-width:110px;padding:10px" onclick="partShare('${ev.id}')">📤 PARTAGER</button><button type="button" class="be" style="padding:10px" onclick="partCopy('${ev.id}')">📋 COPIER</button></div>`);
 };}
+
+/* ===== Tableau "Gérer la liste" (saisie en lot) ===== */
+let gl=null;
+const glSort=()=>MEs.slice().sort((a,b)=>((a.nom||'')+(a.prenom||'')).localeCompare((b.nom||'')+(b.prenom||'')));
+function glEnsure(){
+  if(document.getElementById('mGl'))return;
+  const d=document.createElement('div');d.className='mo';d.id='mGl';
+  d.innerHTML=`<div class="mdl" style="max-width:640px;padding-top:8px;"><button class="mc" onclick="glClose()">×</button><div class="mt2">✏️ GÉRER LA LISTE</div><div class="imp-note" id="glNom"></div>
+  <div style="position:sticky;top:-1px;background:var(--bc);z-index:3;padding:4px 0 6px;">
+    <input class="fi" id="glQ" placeholder="🔎 Chercher un nom…" autocomplete="off" oninput="glQf(this.value)">
+    <div style="display:flex;gap:6px;margin-top:6px;" id="glTabs"></div>
+    <div class="hint" id="glSum" style="margin-top:6px;font-weight:700;"></div></div>
+  <div id="glList"></div>
+  <div class="wst" style="border:1px dashed var(--j);border-radius:10px;padding:8px;margin-top:10px;"><h4>➕ Personne extérieure (sponsor, mairie, OMS…)</h4>
+    <div id="glIv"></div>
+    <input class="fi" id="glIn" maxlength="40" placeholder="Nom et prénom">
+    <select class="fi" id="glIo" style="margin-top:4px;"><option>Sponsor</option><option>Mairie</option><option>OMS / Service des sports</option><option>Invité</option><option>Autre</option></select>
+    <input class="fi" id="glIs" maxlength="40" placeholder="Précision (entreprise, fonction) : facultatif" style="margin-top:4px;">
+    <input class="fi" id="glIa" maxlength="120" placeholder="Accompagné(e) de : prénoms séparés par des virgules" style="margin-top:4px;">
+    <button type="button" class="be" style="margin-top:6px;width:100%;padding:8px;" onclick="glIvAdd()">Ajouter à la liste</button></div>
+  <div style="position:sticky;bottom:0;background:var(--bc);padding:8px 0 2px;z-index:3;"><button class="bp" id="glSave" onclick="glSave()" style="width:100%">ENREGISTRER</button></div></div>`;
+  document.body.appendChild(d);
+}
+const glAccTxt=a=>a.map(x=>x.n+(x.t==='e'?' (enfant)':'')).join(', ');
+window.glOpen=id=>{
+  const ev=EVs.find(e=>e.id===id);if(!ev||!canAssign(ev))return;glEnsure();cm('mPart');
+  const P=ev.participations||{};
+  gl={id,s2:!!ev.s2,ds:(ev.disciplines||[]).filter(d=>DISC[d]),st:{...P},o:{...P},ch:JSON.parse(JSON.stringify(ev.choix||{})),ac:{},ao:{},q:'',tab:'all',iv:[],ivDel:[]};
+  MEs.forEach(m=>{const t=glAccTxt(ev.s2?s2AccOf(ev,m.id):accOf(ev,m.id));gl.ac[m.id]=t;gl.ao[m.id]=t;});
+  document.getElementById('glNom').textContent=ev.nom+' - '+fmtS(ev.date);document.getElementById('glQ').value='';
+  glDraw();document.getElementById('mGl').classList.add('open');
+};
+window.glClose=()=>{if(gl&&glChanges()&&!confirm('Abandonner les modifications non enregistrées ?'))return;cm('mGl');gl=null;};
+function glChanges(){if(!gl)return 0;let n=0;
+  MEs.forEach(m=>{if((gl.st[m.id]||'')!==(gl.o[m.id]||''))n++;else if(!gl.s2&&(gl.ac[m.id]||'')!==(gl.ao[m.id]||''))n++;});
+  return n+gl.iv.length+gl.ivDel.length;}
+function glDraw(){
+  if(!gl)return;const ev=EVs.find(e=>e.id===gl.id);if(!ev)return;
+  const q=nrm(gl.q||''),T=gl.tab;
+  const rows=glSort().filter(m=>{const st=gl.st[m.id]||'';if(T==='none'&&st)return false;if(T==='in'&&st!=='oui'&&st!=='benev')return false;
+    return !q||nrm(fullName(m.id)+' '+(m.pseudo||'')).includes(q);});
+  const b=(m,k,l)=>`<button type="button" class="glb ${(gl.st[m.id]||'')===k?'on '+k:''}" onclick="glSet('${m.id}','${k}')">${l}</button>`;
+  document.getElementById('glList').innerHTML=rows.map(m=>{const st=gl.st[m.id]||'',inn=st==='oui'||st==='benev';
+    return `<div class="glr"><div class="gln">${hx(fullName(m.id))}${m.pseudo?` <small>(${hx(m.pseudo)})</small>`:''}</div>
+    <div class="glbs">${b(m,'oui','✅ Oui')}${b(m,'non','❌ Non')}${b(m,'nsp','🤔 ?')}${b(m,'benev','🤝')}</div>
+    ${inn&&gl.ds.length>1&&!gl.s2?`<select class="fi" style="margin-top:4px;" onchange="glDisc('${m.id}',this.value)"><option value="">Discipline ?</option>${gl.ds.map(d=>`<option ${((gl.ch[m.id]||{}).d===d)?'selected':''}>${hx(d)}</option>`).join('')}</select>`:''}
+    ${inn&&!gl.s2?`<input class="fi" style="margin-top:4px;" placeholder="➕ Accompagné(e) de… (Marie, Léo (enfant))" value="${hx(gl.ac[m.id]||'')}" oninput="glAc('${m.id}',this.value)">`:''}
+    </div>`;}).join('')||'<div class="hint">Aucun résultat.</div>';
+  const cnt=k=>MEs.filter(m=>(gl.st[m.id]||'')===k).length;
+  const nac=MEs.reduce((t,m)=>t+(((gl.st[m.id]==='oui')&&!gl.s2)?parseAccNames(gl.ac[m.id]).length:0),0)+(gl.s2?0:ivOf(ev).filter(v=>!gl.ivDel.includes(v.k)).concat(gl.iv).reduce((t,v)=>t+1+(v.a||[]).length,0));
+  document.getElementById('glSum').textContent=`${cnt('oui')} oui · ${cnt('benev')} bénévoles · ${cnt('non')} non · ${cnt('nsp')} peut-être · ${MEs.length-cnt('oui')-cnt('benev')-cnt('non')-cnt('nsp')} sans réponse · +${nac} accompagnants/invités`;
+  const nOn=MEs.filter(m=>(gl.st[m.id]||'')===''),nIn=MEs.filter(m=>['oui','benev'].includes(gl.st[m.id]));
+  document.getElementById('glTabs').innerHTML=[['all','Tous ('+MEs.length+')'],['none','Sans réponse ('+nOn.length+')'],['in','Inscrits ('+nIn.length+')']].map(([k,l])=>`<button type="button" class="${T===k?'bp':'be'}" style="flex:1;padding:8px 2px;font-size:12px;" onclick="glTab('${k}')">${l}</button>`).join('');
+  const old=gl.s2?[]:ivOf(ev).filter(v=>!gl.ivDel.includes(v.k));
+  document.getElementById('glIv').innerHTML=old.map(v=>`<div class="accl"><span>🎟️ <b>${hx(v.n)}</b> <small>· ${hx(v.o)}${(v.a||[]).length?' · avec '+hx(glAccTxt(v.a)):''}</small></span><button onclick="glIvOld('${v.k}')" aria-label="Retirer">✕</button></div>`).join('')+
+    gl.iv.map((v,i)=>`<div class="accl"><span>🆕 <b>${hx(v.n)}</b> <small>· ${hx(v.o)}${v.a.length?' · avec '+hx(glAccTxt(v.a)):''}</small></span><button onclick="glIvNew(${i})" aria-label="Retirer">✕</button></div>`).join('');
+  const c=glChanges();const sv=document.getElementById('glSave');sv.textContent=c?`ENREGISTRER (${c} modification${c>1?'s':''})`:'AUCUNE MODIFICATION';sv.disabled=!c;sv.style.opacity=c?1:.5;
+}
+window.glQf=v=>{gl.q=v;glDraw();};
+window.glTab=k=>{gl.tab=k;glDraw();};
+window.glSet=(id,k)=>{
+  if(gl.s2&&(k==='oui'||k==='benev')&&(gl.st[id]||'')!==k){showT('Pour cette sortie, utilisez « Ajouter quelqu’un » (voiture, places).');return;}
+  gl.st[id]=(gl.st[id]===k)?'':k;glDraw();};
+window.glDisc=(id,d)=>{gl.ch[id]={...(gl.ch[id]||{}),d};if(!d)delete gl.ch[id].d;glDraw();};
+window.glAc=(id,v)=>{gl.ac[id]=v;const c=glChanges(),sv=document.getElementById('glSave');sv.textContent=c?`ENREGISTRER (${c} modification${c>1?'s':''})`:'AUCUNE MODIFICATION';sv.disabled=!c;sv.style.opacity=c?1:.5;};
+window.glIvAdd=()=>{const n=document.getElementById('glIn').value.trim();if(!n){showT('Saisissez le nom de la personne.');return;}
+  const o=document.getElementById('glIo').value,sp=document.getElementById('glIs').value.trim();
+  gl.iv.push({n,o:sp?o+' - '+sp:o,a:parseAccNames(document.getElementById('glIa').value)});
+  ['glIn','glIs','glIa'].forEach(i=>document.getElementById(i).value='');glDraw();};
+window.glIvNew=i=>{gl.iv.splice(i,1);glDraw();};
+window.glIvOld=k=>{gl.ivDel.push(k);glDraw();};
+window.glSave=async()=>{
+  const ev=EVs.find(e=>e.id===gl.id);if(!ev||!canAssign(ev)||!glChanges())return;
+  const P={...(ev.participations||{})},C={...(ev.choix||{})},A={...(ev.acc||{})};
+  MEs.forEach(m=>{const k=m.id,st=gl.st[k]||'';
+    if(st!==(gl.o[k]||'')){if(st)P[k]=st;else delete P[k];}
+    if((st==='oui'||st==='benev')&&gl.ds.length&&!gl.s2){
+      if(gl.ds.length===1&&!(C[k]||{}).d&&st==='oui')C[k]={...(C[k]||{}),d:gl.ds[0]};
+      else if(gl.ch[k]&&gl.ch[k].d)C[k]={...(C[k]||{}),d:gl.ch[k].d};}
+    if(!gl.s2&&(gl.ac[k]||'')!==(gl.ao[k]||'')){const a=parseAccNames(gl.ac[k]);if(a.length)A[k]=a;else delete A[k];}});
+  const patch={participations:Object.keys(P).length?P:null,choix:Object.keys(C).length?C:null};
+  if(!gl.s2){patch.acc=Object.keys(A).length?A:null;
+    const I={...(ev.invites||{})};gl.ivDel.forEach(k=>delete I[k]);gl.iv.forEach((v,i)=>{I['i'+Date.now().toString(36)+i]={n:v.n,o:v.o,a:v.a};});
+    patch.invites=Object.keys(I).length?I:null;}
+  await evWrite(ev,JSON.parse(JSON.stringify(patch,(k,v)=>v===undefined?null:v)));
+  showT('Liste enregistrée ✅');const id=gl.id;gl=null;cm('mGl');setTimeout(()=>showPart(id),200);
+};
+{const st=document.createElement('style');st.textContent='.glr{border-bottom:1px solid var(--bb);padding:7px 0}.gln{font-weight:700;font-size:14px;margin-bottom:4px}.glbs{display:flex;gap:4px}.glb{flex:1;font:inherit;font-size:13px;font-weight:700;padding:8px 2px;border-radius:8px;border:1px solid var(--bb);background:var(--bm);color:var(--t)}.glb.on.oui{background:#dff5e5;border-color:#2e9e4f;color:#17703a}.glb.on.non{background:#fde3e1;border-color:#d33;color:#a52019}.glb.on.nsp{background:#fff3d6;border-color:#e0a800;color:#8a5a00}.glb.on.benev{background:#e3ecfd;border-color:#1d5fd1;color:#174a9e}';document.head.appendChild(st);}
+{const _sp10=window.showPart;window.showPart=function(id){_sp10(id);const ev=EVs.find(e=>e.id===id),b=document.getElementById('partBody');
+  if(!ev||!b||!canAssign(ev))return;const bar=b.firstElementChild;
+  if(bar)bar.insertAdjacentHTML('beforebegin',`<button type="button" class="bp" style="width:100%;margin-bottom:8px;" onclick="glOpen('${ev.id}')">✏️ GÉRER LA LISTE (cocher plusieurs personnes)</button>`);};}
 window.__s2=true;
 </script>
 </body>
