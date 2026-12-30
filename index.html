@@ -1515,7 +1515,7 @@ function evCard(ev){
     const pp=DORD.filter(d=>cn[d]).map(d=>`${DISC[d].i} ${d} <b>${cn[d]}</b>`);if(sc)pp.push(`sans choix <b>${sc}</b>`);
     dcH=`<div class="dcnt">${pp.join(' · ')}${canMgEv()&&anyE?` · 💶 ≈ ${eur(est)} (tarifs adultes)`:''}</div>`;
   }
-  return`<div class="card" id="c-${ev.id}">${imgH}<div class="ch"><div class="etitle">${ev.nom}</div><div class="bdgs">${bdgsFor(ev)}</div></div>${spcBan(ev)}${tH}${fmH}<div class="emeta"><span class="mi">📅 ${fmtS(ev.date)}</span><span class="mi">🕐 ${hasDeps(ev)&&/^\d/.test(ev.heure||'')?'dès ':''}${ev.heure}${ev.heureFin?' – '+ev.heureFin:''}</span><span class="mi">📍 ${ev.lieu}</span>${ev.km&&!fmH?`<span class="mi">📏 ${ev.km} km</span>`:''}${ev.categorie?`<span class="mi">📂 ${ev.categorie}</span>`:''}${orgH}${rdvMi(ev)}${trMi(ev)}</div>${linksH}<div class="ecreat">${ev.auto&&!ev.autoMod?'🔁 Sortie club automatique (dimanches et jours fériés)':`📝 Créé le ${fmtS(ev.createdAt)} par <b>${crN}</b>`}</div>${ev.desc?`<div style="font-size:10px;color:var(--td);margin-bottom:6px;line-height:1.4;">${ev.desc}</div>`:''}<div class="pcount"><span>✅ <b>${tot}</b> participant${tot>1?'s':''}${accTot(ev)?` <span style="color:var(--td)">+ ${accTot(ev)} accompagnant${accTot(ev)>1?'s':''}</span>`:''}${non?` · ❌ ${non} absent${non>1?'s':''}`:''}</span><button onclick="showPart('${ev.id}')">👥 Voir les participants</button><button onclick="shareEv('${ev.id}')" aria-label="Partager">🔗</button>${canAssign(ev)?`<button onclick="beOpen('${ev.id}')">Bilan, export, communication</button>`:''}${isAdm()?`<button onclick="openCom('${ev.date}','${ev.id}')">📸 Post réseaux</button>`:''}</div>${my==='oui'?`<button class="accb" onclick="accOpen('${ev.id}')">➕ Accompagnants${accOf(ev,CU.id).length?' ('+accOf(ev,CU.id).length+')':''} — conjoint, enfants, amis…</button>`:''}${lgBar(ev)}${spBar(ev)}${rsBar(ev)}<div class="pp"><button class="pb ${my==='oui'?'pbo':''}" onclick="setPart('${ev.id}','oui')">✅<br>Participe</button><button class="pb ${my==='non'?'pbn':''}" onclick="setPart('${ev.id}','non')">❌<br>Absent</button><button class="pb ${my==='nsp'?'pbk':''}" onclick="setPart('${ev.id}','nsp')">🤔<br>Ne sait pas</button><button class="pb ${my==='benev'?'pbb':''}" onclick="setPart('${ev.id}','benev')">🤝<br>Bénévole</button></div>${myDiscH}${dcH}${insc}${barH(ev)}${admH}</div>`;
+  return`<div class="card" id="c-${ev.id}">${imgH}<div class="ch"><div class="etitle">${ev.nom}</div><div class="bdgs">${bdgsFor(ev)}</div></div>${spcBan(ev)}${typeof dayBan==='function'?dayBan(ev):''}${tH}${fmH}<div class="emeta"><span class="mi">📅 ${fmtS(ev.date)}</span><span class="mi">🕐 ${hasDeps(ev)&&/^\d/.test(ev.heure||'')?'dès ':''}${ev.heure}${ev.heureFin?' – '+ev.heureFin:''}</span><span class="mi">📍 ${ev.lieu}</span>${ev.km&&!fmH?`<span class="mi">📏 ${ev.km} km</span>`:''}${ev.categorie?`<span class="mi">📂 ${ev.categorie}</span>`:''}${orgH}${rdvMi(ev)}${trMi(ev)}</div>${linksH}<div class="ecreat">${ev.auto&&!ev.autoMod?'🔁 Sortie club automatique (dimanches et jours fériés)':`📝 Créé le ${fmtS(ev.createdAt)} par <b>${crN}</b>`}</div>${ev.desc?`<div style="font-size:10px;color:var(--td);margin-bottom:6px;line-height:1.4;">${ev.desc}</div>`:''}<div class="pcount"><span>✅ <b>${tot}</b> participant${tot>1?'s':''}${accTot(ev)?` <span style="color:var(--td)">+ ${accTot(ev)} accompagnant${accTot(ev)>1?'s':''}</span>`:''}${non?` · ❌ ${non} absent${non>1?'s':''}`:''}</span><button onclick="showPart('${ev.id}')">👥 Voir les participants</button><button onclick="shareEv('${ev.id}')" aria-label="Partager">🔗</button>${canAssign(ev)?`<button onclick="beOpen('${ev.id}')">Bilan, export, communication</button>`:''}${isAdm()?`<button onclick="openCom('${ev.date}','${ev.id}')">📸 Post réseaux</button>`:''}</div>${my==='oui'?`<button class="accb" onclick="accOpen('${ev.id}')">➕ Accompagnants${accOf(ev,CU.id).length?' ('+accOf(ev,CU.id).length+')':''} — conjoint, enfants, amis…</button>`:''}${lgBar(ev)}${spBar(ev)}${rsBar(ev)}<div class="pp"><button class="pb ${my==='oui'?'pbo':''}" onclick="setPart('${ev.id}','oui')">✅<br>Participe</button><button class="pb ${my==='non'?'pbn':''}" onclick="setPart('${ev.id}','non')">❌<br>Absent</button><button class="pb ${my==='nsp'?'pbk':''}" onclick="setPart('${ev.id}','nsp')">🤔<br>Ne sait pas</button><button class="pb ${my==='benev'?'pbb':''}" onclick="setPart('${ev.id}','benev')">🤝<br>Bénévole</button></div>${myDiscH}${dcH}${insc}${barH(ev)}${admH}</div>`;
 }
 window.setPart=async(evId,s)=>{
   if(!CU){showT('Connectez-vous !');return;}
@@ -5314,7 +5314,7 @@ function homeCol(disc,T){
   const my=(ev.participations&&ev.participations[CU.id])||'';
   const st=my==='oui'?['o','✅ Je participe']:my==='non'?['n','❌ Absent']:my==='nsp'?['','🤔 Peut-être']:my==='benev'?['o','🙌 Bénévole']:['','❔ À répondre'];
   const ks=(typeof kmSummary==='function'&&kmSummary(ev))||'';
-  return `<div class="hcol ${cls}"><div class="hct">${ic} ${disc}</div><div class="hcd">${hx(fmtS(ev.date))}${/^\d/.test(ev.heure||'')?' · '+hx(ev.heure):''}</div><div class="hcn">${hx(ev.nom)}</div><div class="hcv">📍 ${hx(cityOf(ev.lieu)||'Lieu à confirmer')}${ks?' · '+ks:''}</div><div class="hst ${st[0]}">${st[1]}</div><div class="hbt"><button onclick="setPart('${ev.id}','oui')">✅</button><button onclick="setPart('${ev.id}','non')">❌</button><button class="det" onclick="homeDetail('${ev.id}')">Détail</button></div></div>`;
+  return `<div class="hcol ${cls}"><div class="hct">${ic} ${disc}</div><div class="hcd">${hx(fmtS(ev.date))}${/^\d/.test(ev.heure||'')?' · '+hx(ev.heure):''}</div><div class="hcn">${hx(ev.nom)}</div><div class="hcv">📍 ${hx(cityOf(ev.lieu)||'Lieu à confirmer')}${ks?' · '+ks:''}</div><div class="hst ${st[0]}">${st[1]}</div><div class="hbt">${dayPair(ev)?'':`<button onclick="setPart('${ev.id}','oui')">✅</button><button onclick="setPart('${ev.id}','non')">❌</button>`}<button class="det" onclick="homeDetail('${ev.id}')">Détail</button></div></div>`;
 }
 window.homeDetail=id=>{
   const ev=EVs.find(e=>e.id===id);if(!ev)return;closeHomeDetail();
@@ -5327,7 +5327,8 @@ window.closeHomeDetail=()=>{const d=document.getElementById('hdov');if(d)d.remov
 renderHome=function(){
   const hc=document.getElementById('homeCards');if(!hc||!CU)return;
   const T=isoL(new Date());
-  hc.innerHTML=`<div class="hcols">${homeCol('VTT',T)}${homeCol('Route',T)}</div>`;
+  const nv=EVs.filter(e=>e.type==='sportif'&&e.date>=T&&(e.disciplines||[]).includes('VTT')).sort((x,y)=>x.date.localeCompare(y.date))[0],pp=nv&&dayPair(nv);
+  hc.innerHTML=`<div class="hcols">${homeCol('VTT',T)}${homeCol('Route',T)}</div>`+(pp?dayBan(nv):'');
   tkItems=homeTicker(T);tkDraw();
   if(!tkTimer)tkTimer=setInterval(()=>{if(tkPause||tkItems.length<2)return;tkI++;tkDraw();},5000);
   const adm=document.getElementById('homeAdm');
@@ -5442,9 +5443,60 @@ window.partCopy=async id=>{const ev=EVs.find(e=>e.id===id);if(!ev)return;const t
   _sp9(id);const ev=EVs.find(e=>e.id===id);if(!ev)return;const b=document.getElementById('partBody');if(!b)return;
   if(!ev.s2){const iv=ivOf(ev);if(iv.length){const adm=canAssign(ev);
     b.insertAdjacentHTML('afterbegin',`<div class="plg"><h4>🎟️ Invités extérieurs (${iv.length})</h4><div>${iv.map(v=>hx(v.n)+' <small>· '+hx(v.o)+'</small>'+((v.a||[]).length?`<div class="paccs">↳ avec ${v.a.map(x=>hx(x.n)+(x.t==='e'?' (enfant)':'')).join(', ')}</div>`:'')+(adm?` <a style="font-size:10px;cursor:pointer;" onclick="ivDel('${ev.id}','${v.k}')">✕ retirer</a>`:'')).join('<br>')}</div></div>`);}}
-  if(canAssign(ev))b.insertAdjacentHTML('afterbegin',`<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap"><button type="button" class="bp" style="flex:1;min-width:130px" onclick="apOpen('${ev.id}')">➕ AJOUTER QUELQU’UN</button><button type="button" class="be" style="flex:1;min-width:110px;padding:10px" onclick="partShare('${ev.id}')">📤 PARTAGER</button><button type="button" class="be" style="padding:10px" onclick="partCopy('${ev.id}')">📋 COPIER</button></div>`);
+  if(canAssign(ev))b.insertAdjacentHTML('afterbegin',`<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap"><button type="button" class="bp" style="flex:1;min-width:130px" onclick="apOpen('${ev.id}')">➕ AJOUTER QUELQU’UN</button><button type="button" class="be" style="flex:1;min-width:110px;padding:10px" onclick="partShare('${ev.id}')">📤 PARTAGER</button><button type="button" class="be" style="padding:10px" onclick="partCopy('${ev.id}')">📋 COPIER</button>${dayPair(ev)?`<button type="button" class="bp" style="flex:1 1 100%" onclick="dayShare('${ev.id}')">📅 PARTAGER TOUT LE ${hx(fmtS(ev.date).toUpperCase())} (VTT + ROUTE + ABSENTS)</button>`:''}</div>`);
 };}
 
+/* ===== Jour VTT + Route : une seule réponse, un seul partage ===== */
+function dayPair(ev){
+  if(!ev||ev.s2||ev.type!=='sportif'||ev.supprime)return null;
+  const ds=(ev.disciplines||[]);if(ds.length!==1||!['VTT','Route'].includes(ds[0]))return null;
+  const same=EVs.filter(e=>e.date===ev.date&&e.type==='sportif'&&!e.s2&&!e.supprime&&(e.disciplines||[]).length===1);
+  const V=same.filter(e=>e.disciplines[0]==='VTT'),R=same.filter(e=>e.disciplines[0]==='Route');
+  return V.length===1&&R.length===1?{v:V[0],r:R[0]}:null;
+}
+const dayState=(pr,id)=>{const a=(pr.v.participations||{})[id],b=(pr.r.participations||{})[id];
+  return a==='oui'?'vtt':b==='oui'?'route':(a==='non'&&b==='non')?'abs':(a==='nsp'||b==='nsp')?'nsp':'';};
+function dayBan(ev){
+  const pr=dayPair(ev);if(!pr||!CU)return'';const st=dayState(pr,CU.id);
+  const b=(k,l)=>`<button type="button" class="glb ${st===k?'on '+(k==='abs'?'non':'oui'):''}" onclick="dayChoose('${ev.date}','${k}')">${l}</button>`;
+  return `<div class="daybn"><div class="daybt">📅 ${hx(fmtS(ev.date))} : une seule réponse pour le VTT et la Route</div><div class="glbs">${b('vtt','🟢 Je viens en VTT')}${b('route','🔵 Je viens en Route')}${b('abs','❌ Absent')}</div></div>`;
+}
+const dayWrite=(ev,id,st)=>{
+  const P={...(ev.participations||{})},C={...(ev.choix||{})},A={...(ev.acc||{})},L={...(ev.logiRep||{})},Rr={...(ev.resaRep||{})},Sp={...(ev.specRep||{})};
+  if(st==='oui'){P[id]='oui';}else{if(st)P[id]=st;else delete P[id];delete C[id];delete A[id];delete L[id];delete Rr[id];delete Sp[id];}
+  const pt={participations:Object.keys(P).length?P:null,choix:Object.keys(C).length?C:null};
+  if(ev.acc)pt.acc=Object.keys(A).length?A:null;if(ev.logi)pt.logiRep=Object.keys(L).length?L:null;if(ev.resa)pt.resaRep=Object.keys(Rr).length?Rr:null;if(ev.specRep)pt.specRep=Object.keys(Sp).length?Sp:null;
+  return pt;};
+window.dayChoose=async(date,k)=>{
+  if(!CU){showT('Connectez-vous !');return;}
+  const ev0=EVs.find(e=>e.date===date&&dayPair(e));const pr=ev0&&dayPair(ev0);if(!pr)return;
+  const mine=(e)=>(e.participations||{})[CU.id];
+  if(k==='abs'){for(const e of [pr.v,pr.r])if(mine(e)!=='non')await evWrite(e,dayWrite(e,CU.id,'non'));showT('Absent le '+fmtS(date)+' : noté pour le VTT et la Route.');return;}
+  const ch=k==='vtt'?pr.v:pr.r,ot=k==='vtt'?pr.r:pr.v;
+  if(mine(ot)!=='non')await evWrite(ot,dayWrite(ot,CU.id,'non'));
+  if(mine(ch)!=='oui')await setPart(ch.id,'oui');else showT('Réponse enregistrée !');
+  showT((k==='vtt'?'VTT':'Route')+' noté. '+(k==='vtt'?'Route':'VTT')+' mis à « non ».');
+};
+/* partage global du jour */
+function dayText(ev){
+  const pr=dayPair(ev);if(!pr)return partText(ev);
+  const nm=i=>fullName(i),srt=(a)=>a.sort((x,y)=>nm(x).localeCompare(nm(y)));
+  const line=(e,i)=>{const a=accOf(e,i);return '- '+nm(i)+((e.participations||{})[i]==='benev'?' (bénévole)':'')+(a.length?' (avec '+a.map(x=>x.n+(x.t==='e'?' (enfant)':'')).join(', ')+')':'');};
+  const grp=(e)=>srt(Object.keys(e.participations||{}).filter(i=>['oui','benev'].includes(e.participations[i])));
+  const Pv=pr.v.participations||{},Pr=pr.r.participations||{},L=[];
+  const hh=e=>(e.heure&&/^\d/.test(e.heure)?' - départ '+e.heure.replace(':','h'):'');
+  L.push(fmtL(ev.date),'');
+  [[pr.v,'VTT'],[pr.r,'ROUTE']].forEach(([e,t])=>{const g=grp(e);L.push(t+' ('+g.length+')'+hh(e)+(e.lieu?' - '+e.lieu:''));g.forEach(i=>L.push(line(e,i)));if(!g.length)L.push('- aucun pour le moment');L.push('');});
+  const abs=srt(MEs.map(m=>m.id).filter(i=>Pv[i]==='non'&&Pr[i]==='non')),part=srt(MEs.map(m=>m.id).filter(i=>!(Pv[i]==='oui'||Pr[i]==='oui')&&!(Pv[i]==='non'&&Pr[i]==='non')&&(Pv[i]||Pr[i]))),sans=MEs.filter(m=>!Pv[m.id]&&!Pr[m.id]);
+  L.push('ABSENTS aux deux sorties ('+abs.length+')');abs.forEach(i=>L.push('- '+nm(i)));if(!abs.length)L.push('- aucun');
+  if(part.length){L.push('','À CONFIRMER, réponse sur une seule sortie ('+part.length+')');part.forEach(i=>L.push('- '+nm(i)+' (VTT : '+(Pv[i]||'pas de réponse')+', Route : '+(Pr[i]||'pas de réponse')+')'));}
+  L.push('','Sans réponse : '+sans.length+' adhérent'+(sans.length>1?'s':''));
+  EVs.filter(e=>e.date===ev.date&&e.id!==pr.v.id&&e.id!==pr.r.id&&!e.supprime).forEach(e=>{const n=Object.values(e.participations||{}).filter(x=>x==='oui'||x==='benev').length;L.push('',e.nom+(e.heure&&/^\d/.test(e.heure)?' à '+e.heure.replace(':','h'):'')+' : '+n+' inscrit'+(n>1?'s':'')+(accTot(e)?' + '+accTot(e)+' accompagnant'+(accTot(e)>1?'s':''):''));});
+  return noEmo(L.join('\n').replace(/\n{3,}/g,'\n\n'));
+}
+window.dayShare=async id=>{const ev=EVs.find(e=>e.id===id);if(!ev)return;const t=dayText(ev);
+  if(navigator.share){try{await navigator.share({title:fmtL(ev.date),text:t});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(t);showT('Liste copiée : collez-la dans Messenger ✅');}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');showT('Liste copiée ✅');}catch(_){showT('Copie impossible');}a.remove();}};
 /* ===== Tableau "Gérer la liste" (saisie en lot) ===== */
 let gl=null;
 const glSort=()=>MEs.slice().sort((a,b)=>((a.nom||'')+(a.prenom||'')).localeCompare((b.nom||'')+(b.prenom||'')));
@@ -5468,47 +5520,56 @@ function glEnsure(){
   document.body.appendChild(d);
 }
 const glAccTxt=a=>a.map(x=>x.n+(x.t==='e'?' (enfant)':'')).join(', ');
-window.glOpen=id=>{
+window.glOpen=(id,single)=>{
   const ev=EVs.find(e=>e.id===id);if(!ev||!canAssign(ev))return;glEnsure();cm('mPart');
+  const pr=single?null:dayPair(ev);
   const P=ev.participations||{};
-  gl={id,s2:!!ev.s2,ds:(ev.disciplines||[]).filter(d=>DISC[d]),st:{...P},o:{...P},ch:JSON.parse(JSON.stringify(ev.choix||{})),ac:{},ao:{},q:'',tab:'all',iv:[],ivDel:[]};
-  MEs.forEach(m=>{const t=glAccTxt(ev.s2?s2AccOf(ev,m.id):accOf(ev,m.id));gl.ac[m.id]=t;gl.ao[m.id]=t;});
-  document.getElementById('glNom').textContent=ev.nom+' - '+fmtS(ev.date);document.getElementById('glQ').value='';
+  gl={id,pair:pr,s2:!!ev.s2,ds:(ev.disciplines||[]).filter(d=>DISC[d]),st:{...P},o:{...P},ch:JSON.parse(JSON.stringify(ev.choix||{})),ac:{},ao:{},q:'',tab:'all',iv:[],ivDel:[],dc:{},dO:{}};
+  MEs.forEach(m=>{const e0=pr?((pr.v.participations||{})[m.id]==='oui'?pr.v:pr.r):ev;const t=glAccTxt(ev.s2?s2AccOf(ev,m.id):accOf(e0,m.id));gl.ac[m.id]=t;gl.ao[m.id]=t;
+    if(pr){const s=dayState(pr,m.id);gl.dc[m.id]=s;gl.dO[m.id]=s;}});
+  document.getElementById('glNom').innerHTML=hx(ev.nom)+' - '+hx(fmtS(ev.date))+(pr?`<br><small>Une seule réponse pour le VTT et la Route. <a style="cursor:pointer;text-decoration:underline" onclick="glOpen('${id}',true)">Gérer cette sortie seule</a></small>`:'');
+  document.getElementById('glQ').value='';
   glDraw();document.getElementById('mGl').classList.add('open');
 };
 window.glClose=()=>{if(gl&&glChanges()&&!confirm('Abandonner les modifications non enregistrées ?'))return;cm('mGl');gl=null;};
 function glChanges(){if(!gl)return 0;let n=0;
-  MEs.forEach(m=>{if((gl.st[m.id]||'')!==(gl.o[m.id]||''))n++;else if(!gl.s2&&(gl.ac[m.id]||'')!==(gl.ao[m.id]||''))n++;});
+  MEs.forEach(m=>{if(gl.pair){if((gl.dc[m.id]||'')!==(gl.dO[m.id]||'')||(gl.ac[m.id]||'')!==(gl.ao[m.id]||''))n++;}
+    else if((gl.st[m.id]||'')!==(gl.o[m.id]||''))n++;else if(!gl.s2&&(gl.ac[m.id]||'')!==(gl.ao[m.id]||''))n++;});
   return n+gl.iv.length+gl.ivDel.length;}
+const glSt=id=>gl.pair?(gl.dc[id]||''):(gl.st[id]||'');
 function glDraw(){
   if(!gl)return;const ev=EVs.find(e=>e.id===gl.id);if(!ev)return;
-  const q=nrm(gl.q||''),T=gl.tab;
-  const rows=glSort().filter(m=>{const st=gl.st[m.id]||'';if(T==='none'&&st)return false;if(T==='in'&&st!=='oui'&&st!=='benev')return false;
+  const q=nrm(gl.q||''),T=gl.tab,pair=!!gl.pair;
+  const isIn=st=>pair?(st==='vtt'||st==='route'):(st==='oui'||st==='benev');
+  const rows=glSort().filter(m=>{const st=glSt(m.id);if(T==='none'&&st)return false;if(T==='in'&&!isIn(st))return false;
     return !q||nrm(fullName(m.id)+' '+(m.pseudo||'')).includes(q);});
-  const b=(m,k,l)=>`<button type="button" class="glb ${(gl.st[m.id]||'')===k?'on '+k:''}" onclick="glSet('${m.id}','${k}')">${l}</button>`;
-  document.getElementById('glList').innerHTML=rows.map(m=>{const st=gl.st[m.id]||'',inn=st==='oui'||st==='benev';
+  const b=(m,k,l)=>`<button type="button" class="glb ${glSt(m.id)===k?'on '+(k==='non'||k==='abs'?'non':k):''}" onclick="glSet('${m.id}','${k}')">${l}</button>`;
+  document.getElementById('glList').innerHTML=rows.map(m=>{const st=glSt(m.id),inn=isIn(st);
     return `<div class="glr"><div class="gln">${hx(fullName(m.id))}${m.pseudo?` <small>(${hx(m.pseudo)})</small>`:''}</div>
-    <div class="glbs">${b(m,'oui','✅ Oui')}${b(m,'non','❌ Non')}${b(m,'nsp','🤔 ?')}${b(m,'benev','🤝')}</div>
-    ${inn&&gl.ds.length>1&&!gl.s2?`<select class="fi" style="margin-top:4px;" onchange="glDisc('${m.id}',this.value)"><option value="">Discipline ?</option>${gl.ds.map(d=>`<option ${((gl.ch[m.id]||{}).d===d)?'selected':''}>${hx(d)}</option>`).join('')}</select>`:''}
+    <div class="glbs">${pair?b(m,'vtt','🟢 VTT')+b(m,'route','🔵 Route')+b(m,'abs','❌ Absent')+b(m,'nsp','🤔 ?'):b(m,'oui','✅ Oui')+b(m,'non','❌ Non')+b(m,'nsp','🤔 ?')+b(m,'benev','🤝')}</div>
+    ${inn&&gl.ds.length>1&&!gl.s2&&!pair?`<select class="fi" style="margin-top:4px;" onchange="glDisc('${m.id}',this.value)"><option value="">Discipline ?</option>${gl.ds.map(d=>`<option ${((gl.ch[m.id]||{}).d===d)?'selected':''}>${hx(d)}</option>`).join('')}</select>`:''}
     ${inn&&!gl.s2?`<input class="fi" style="margin-top:4px;" placeholder="➕ Accompagné(e) de… (Marie, Léo (enfant))" value="${hx(gl.ac[m.id]||'')}" oninput="glAc('${m.id}',this.value)">`:''}
     </div>`;}).join('')||'<div class="hint">Aucun résultat.</div>';
-  const cnt=k=>MEs.filter(m=>(gl.st[m.id]||'')===k).length;
-  const nac=MEs.reduce((t,m)=>t+(((gl.st[m.id]==='oui')&&!gl.s2)?parseAccNames(gl.ac[m.id]).length:0),0)+(gl.s2?0:ivOf(ev).filter(v=>!gl.ivDel.includes(v.k)).concat(gl.iv).reduce((t,v)=>t+1+(v.a||[]).length,0));
-  document.getElementById('glSum').textContent=`${cnt('oui')} oui · ${cnt('benev')} bénévoles · ${cnt('non')} non · ${cnt('nsp')} peut-être · ${MEs.length-cnt('oui')-cnt('benev')-cnt('non')-cnt('nsp')} sans réponse · +${nac} accompagnants/invités`;
-  const nOn=MEs.filter(m=>(gl.st[m.id]||'')===''),nIn=MEs.filter(m=>['oui','benev'].includes(gl.st[m.id]));
-  document.getElementById('glTabs').innerHTML=[['all','Tous ('+MEs.length+')'],['none','Sans réponse ('+nOn.length+')'],['in','Inscrits ('+nIn.length+')']].map(([k,l])=>`<button type="button" class="${T===k?'bp':'be'}" style="flex:1;padding:8px 2px;font-size:12px;" onclick="glTab('${k}')">${l}</button>`).join('');
+  const cnt=k=>MEs.filter(m=>glSt(m.id)===k).length;
+  const sansN=MEs.filter(m=>!glSt(m.id)).length;
+  const nac=MEs.reduce((t,m)=>t+(isIn(glSt(m.id))&&glSt(m.id)!=='benev'&&!gl.s2?parseAccNames(gl.ac[m.id]).length:0),0)+(gl.s2?0:ivOf(ev).filter(v=>!gl.ivDel.includes(v.k)).concat(gl.iv).reduce((t,v)=>t+1+(v.a||[]).length,0));
+  document.getElementById('glSum').textContent=(pair?`${cnt('vtt')} VTT · ${cnt('route')} Route · ${cnt('abs')} absents · ${cnt('nsp')} peut-être`:`${cnt('oui')} oui · ${cnt('benev')} bénévoles · ${cnt('non')} non · ${cnt('nsp')} peut-être`)+` · ${sansN} sans réponse · +${nac} accompagnants/invités`;
+  const nIn=MEs.filter(m=>isIn(glSt(m.id)));
+  document.getElementById('glTabs').innerHTML=[['all','Tous ('+MEs.length+')'],['none','Sans réponse ('+sansN+')'],['in','Inscrits ('+nIn.length+')']].map(([k,l])=>`<button type="button" class="${T===k?'bp':'be'}" style="flex:1;padding:8px 2px;font-size:12px;" onclick="glTab('${k}')">${l}</button>`).join('');
   const old=gl.s2?[]:ivOf(ev).filter(v=>!gl.ivDel.includes(v.k));
   document.getElementById('glIv').innerHTML=old.map(v=>`<div class="accl"><span>🎟️ <b>${hx(v.n)}</b> <small>· ${hx(v.o)}${(v.a||[]).length?' · avec '+hx(glAccTxt(v.a)):''}</small></span><button onclick="glIvOld('${v.k}')" aria-label="Retirer">✕</button></div>`).join('')+
     gl.iv.map((v,i)=>`<div class="accl"><span>🆕 <b>${hx(v.n)}</b> <small>· ${hx(v.o)}${v.a.length?' · avec '+hx(glAccTxt(v.a)):''}</small></span><button onclick="glIvNew(${i})" aria-label="Retirer">✕</button></div>`).join('');
-  const c=glChanges();const sv=document.getElementById('glSave');sv.textContent=c?`ENREGISTRER (${c} modification${c>1?'s':''})`:'AUCUNE MODIFICATION';sv.disabled=!c;sv.style.opacity=c?1:.5;
+  glBtn();
 }
+function glBtn(){const c=glChanges();const sv=document.getElementById('glSave');sv.textContent=c?`ENREGISTRER (${c} modification${c>1?'s':''})`:'AUCUNE MODIFICATION';sv.disabled=!c;sv.style.opacity=c?1:.5;}
 window.glQf=v=>{gl.q=v;glDraw();};
 window.glTab=k=>{gl.tab=k;glDraw();};
 window.glSet=(id,k)=>{
+  if(gl.pair){gl.dc[id]=(gl.dc[id]===k)?'':k;glDraw();return;}
   if(gl.s2&&(k==='oui'||k==='benev')&&(gl.st[id]||'')!==k){showT('Pour cette sortie, utilisez « Ajouter quelqu’un » (voiture, places).');return;}
   gl.st[id]=(gl.st[id]===k)?'':k;glDraw();};
 window.glDisc=(id,d)=>{gl.ch[id]={...(gl.ch[id]||{}),d};if(!d)delete gl.ch[id].d;glDraw();};
-window.glAc=(id,v)=>{gl.ac[id]=v;const c=glChanges(),sv=document.getElementById('glSave');sv.textContent=c?`ENREGISTRER (${c} modification${c>1?'s':''})`:'AUCUNE MODIFICATION';sv.disabled=!c;sv.style.opacity=c?1:.5;};
+window.glAc=(id,v)=>{gl.ac[id]=v;glBtn();};
 window.glIvAdd=()=>{const n=document.getElementById('glIn').value.trim();if(!n){showT('Saisissez le nom de la personne.');return;}
   const o=document.getElementById('glIo').value,sp=document.getElementById('glIs').value.trim();
   gl.iv.push({n,o:sp?o+' - '+sp:o,a:parseAccNames(document.getElementById('glIa').value)});
@@ -5517,21 +5578,38 @@ window.glIvNew=i=>{gl.iv.splice(i,1);glDraw();};
 window.glIvOld=k=>{gl.ivDel.push(k);glDraw();};
 window.glSave=async()=>{
   const ev=EVs.find(e=>e.id===gl.id);if(!ev||!canAssign(ev)||!glChanges())return;
-  const P={...(ev.participations||{})},C={...(ev.choix||{})},A={...(ev.acc||{})};
-  MEs.forEach(m=>{const k=m.id,st=gl.st[k]||'';
-    if(st!==(gl.o[k]||'')){if(st)P[k]=st;else delete P[k];}
-    if((st==='oui'||st==='benev')&&gl.ds.length&&!gl.s2){
-      if(gl.ds.length===1&&!(C[k]||{}).d&&st==='oui')C[k]={...(C[k]||{}),d:gl.ds[0]};
-      else if(gl.ch[k]&&gl.ch[k].d)C[k]={...(C[k]||{}),d:gl.ch[k].d};}
-    if(!gl.s2&&(gl.ac[k]||'')!==(gl.ao[k]||'')){const a=parseAccNames(gl.ac[k]);if(a.length)A[k]=a;else delete A[k];}});
-  const patch={participations:Object.keys(P).length?P:null,choix:Object.keys(C).length?C:null};
-  if(!gl.s2){patch.acc=Object.keys(A).length?A:null;
-    const I={...(ev.invites||{})};gl.ivDel.forEach(k=>delete I[k]);gl.iv.forEach((v,i)=>{I['i'+Date.now().toString(36)+i]={n:v.n,o:v.o,a:v.a};});
-    patch.invites=Object.keys(I).length?I:null;}
-  await evWrite(ev,JSON.parse(JSON.stringify(patch,(k,v)=>v===undefined?null:v)));
+  const inv=()=>{const I={...(ev.invites||{})};gl.ivDel.forEach(k=>delete I[k]);gl.iv.forEach((v,i)=>{I['i'+Date.now().toString(36)+i]={n:v.n,o:v.o,a:v.a};});return Object.keys(I).length?I:null;};
+  const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>v===undefined?null:v));
+  if(gl.pair){
+    const {v,r}=gl.pair,pat={v:{...(v.participations||{})},r:{...(r.participations||{})}},ch={v:{...(v.choix||{})},r:{...(r.choix||{})}},ac={v:{...(v.acc||{})},r:{...(r.acc||{})}};
+    const lg={v:{...(v.logiRep||{})},r:{...(r.logiRep||{})}},rs={v:{...(v.resaRep||{})},r:{...(r.resaRep||{})}};
+    MEs.forEach(m=>{const k=m.id,d=gl.dc[k]||'',chg=d!==(gl.dO[k]||''),acg=(gl.ac[k]||'')!==(gl.ao[k]||'');if(!chg&&!acg)return;
+      const sv=d==='vtt'?['oui','non']:d==='route'?['non','oui']:d==='abs'?['non','non']:d==='nsp'?['nsp','nsp']:['',''];
+      ['v','r'].forEach((x,i)=>{const e=x==='v'?v:r;
+        if(chg){if(sv[i])pat[x][k]=sv[i];else delete pat[x][k];
+          if(sv[i]==='oui'){if(!(ch[x][k]||{}).d)ch[x][k]={...(ch[x][k]||{}),d:e.disciplines[0]};}else{delete ch[x][k];delete lg[x][k];delete rs[x][k];}}
+        if(sv[i]!=='oui'&&(chg||acg))delete ac[x][k];
+        else if(sv[i]==='oui'){const a=parseAccNames(gl.ac[k]);if(a.length)ac[x][k]=a;else delete ac[x][k];}});});
+    for(const [x,e] of [['v',v],['r',r]]){
+      const pt={participations:Object.keys(pat[x]).length?pat[x]:null,choix:Object.keys(ch[x]).length?ch[x]:null,acc:Object.keys(ac[x]).length?ac[x]:null};
+      if(e.logi)pt.logiRep=Object.keys(lg[x]).length?lg[x]:null;if(e.resa)pt.resaRep=Object.keys(rs[x]).length?rs[x]:null;
+      if(e.id===gl.id)pt.invites=inv();
+      await evWrite(e,clean(pt));}
+  }else{
+    const P={...(ev.participations||{})},C={...(ev.choix||{})},A={...(ev.acc||{})};
+    MEs.forEach(m=>{const k=m.id,st=gl.st[k]||'';
+      if(st!==(gl.o[k]||'')){if(st)P[k]=st;else delete P[k];}
+      if((st==='oui'||st==='benev')&&gl.ds.length&&!gl.s2){
+        if(gl.ds.length===1&&!(C[k]||{}).d&&st==='oui')C[k]={...(C[k]||{}),d:gl.ds[0]};
+        else if(gl.ch[k]&&gl.ch[k].d)C[k]={...(C[k]||{}),d:gl.ch[k].d};}
+      if(!gl.s2&&(gl.ac[k]||'')!==(gl.ao[k]||'')){const a=parseAccNames(gl.ac[k]);if(a.length)A[k]=a;else delete A[k];}});
+    const patch={participations:Object.keys(P).length?P:null,choix:Object.keys(C).length?C:null};
+    if(!gl.s2){patch.acc=Object.keys(A).length?A:null;patch.invites=inv();}
+    await evWrite(ev,clean(patch));
+  }
   showT('Liste enregistrée ✅');const id=gl.id;gl=null;cm('mGl');setTimeout(()=>showPart(id),200);
 };
-{const st=document.createElement('style');st.textContent='.glr{border-bottom:1px solid var(--bb);padding:7px 0}.gln{font-weight:700;font-size:14px;margin-bottom:4px}.glbs{display:flex;gap:4px}.glb{flex:1;font:inherit;font-size:13px;font-weight:700;padding:8px 2px;border-radius:8px;border:1px solid var(--bb);background:var(--bm);color:var(--t)}.glb.on.oui{background:#dff5e5;border-color:#2e9e4f;color:#17703a}.glb.on.non{background:#fde3e1;border-color:#d33;color:#a52019}.glb.on.nsp{background:#fff3d6;border-color:#e0a800;color:#8a5a00}.glb.on.benev{background:#e3ecfd;border-color:#1d5fd1;color:#174a9e}';document.head.appendChild(st);}
+{const st=document.createElement('style');st.textContent='.glr{border-bottom:1px solid var(--bb);padding:7px 0}.gln{font-weight:700;font-size:14px;margin-bottom:4px}.glbs{display:flex;gap:4px}.glb{flex:1;font:inherit;font-size:13px;font-weight:700;padding:8px 2px;border-radius:8px;border:1px solid var(--bb);background:var(--bm);color:var(--t)}.glb.on.oui,.glb.on.vtt{background:#dff5e5;border-color:#2e9e4f;color:#17703a}.glb.on.route{background:#e3ecfd;border-color:#1d5fd1;color:#174a9e}.glb.on.non{background:#fde3e1;border-color:#d33;color:#a52019}.glb.on.nsp{background:#fff3d6;border-color:#e0a800;color:#8a5a00}.glb.on.benev{background:#e3ecfd;border-color:#1d5fd1;color:#174a9e}.daybn{background:var(--bm);border:1px solid var(--bb);border-radius:10px;padding:8px;margin:6px 0}.daybt{font-size:12px;font-weight:700;margin-bottom:6px}';document.head.appendChild(st);}
 {const _sp10=window.showPart;window.showPart=function(id){_sp10(id);const ev=EVs.find(e=>e.id===id),b=document.getElementById('partBody');
   if(!ev||!b||!canAssign(ev))return;const bar=b.firstElementChild;
   if(bar)bar.insertAdjacentHTML('beforebegin',`<button type="button" class="bp" style="width:100%;margin-bottom:8px;" onclick="glOpen('${ev.id}')">✏️ GÉRER LA LISTE (cocher plusieurs personnes)</button>`);};}
