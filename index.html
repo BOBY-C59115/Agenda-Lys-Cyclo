@@ -5358,6 +5358,92 @@ renderDashboard=function(){
   g.innerHTML=f(m);if(ga)ga.innerHTML=f(a);
 };
 {const _sp=window.setPart;window.setPart=async function(a,b){const r=await _sp.apply(this,arguments);try{renderHome();}catch(e){}return r;};}
+
+/* ===== Participants : ajouter un membre ou un invité extérieur, partager la liste ===== */
+const ivOf=ev=>Object.entries(ev.invites||{}).map(([k,v])=>({k,...v}));
+const ivCount=ev=>ivOf(ev).reduce((t,v)=>t+1+(v.a||[]).length,0);
+{const _at=accTot;accTot=function(ev){return _at(ev)+(ev.s2?0:ivCount(ev));};}
+function parseAccNames(t){return String(t||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).map(x=>{const e=/\((enfant|e)\)\s*$/i.test(x);return {n:x.replace(/\((enfant|e)\)\s*$/i,'').trim(),t:e?'e':'a'};}).filter(x=>x.n);}
+let apId=null;
+function apEnsure(){
+  if(document.getElementById('mAddP'))return;
+  const d=document.createElement('div');d.className='mo';d.id='mAddP';
+  d.innerHTML=`<div class="mdl"><button class="mc" onclick="cm('mAddP')">×</button><div class="mt2">➕ AJOUTER UN PARTICIPANT</div><div class="imp-note" id="apNom"></div>
+  <div class="frow"><div class="fs"><button class="bp" id="apTm" onclick="apTab('m')" style="width:100%">Membre du club</button></div><div class="fs"><button class="be" id="apTi" onclick="apTab('i')" style="width:100%;padding:10px">Personne extérieure</button></div></div>
+  <div id="apM"><label class="fl">Membre</label><select class="fi" id="apMem"></select>
+    <label class="fl" style="margin-top:6px">Statut</label><select class="fi" id="apSt"><option value="oui">Participe</option><option value="benev">Bénévole</option></select>
+    <div id="apDw"><label class="fl" style="margin-top:6px">Discipline</label><select class="fi" id="apD"></select></div></div>
+  <div id="apI" style="display:none"><label class="fl">Nom et prénom</label><input class="fi" id="apIn" maxlength="40" autocomplete="off">
+    <label class="fl" style="margin-top:6px">Qui est-ce ?</label><select class="fi" id="apIo"><option>Sponsor</option><option>Mairie</option><option>OMS / Service des sports</option><option>Invité</option><option>Autre</option></select>
+    <input class="fi" id="apIs" maxlength="40" placeholder="Précision (entreprise, fonction…) : facultatif" style="margin-top:4px"></div>
+  <label class="fl" style="margin-top:6px">Accompagné(e) de : facultatif</label><input class="fi" id="apAc" maxlength="120" placeholder="Prénoms séparés par des virgules">
+  <div class="hint">Pour un enfant, ajoutez (enfant) après le prénom. Exemple : Marie, Léo (enfant)</div>
+  <button class="bp" style="margin-top:8px" onclick="apSave()">AJOUTER</button></div>`;
+  document.body.appendChild(d);
+}
+let apMode='m';
+window.apTab=m=>{apMode=m;document.getElementById('apM').style.display=m==='m'?'':'none';document.getElementById('apI').style.display=m==='i'?'':'none';
+  document.getElementById('apTm').className=m==='m'?'bp':'be';document.getElementById('apTi').className=m==='i'?'bp':'be';
+  document.getElementById('apTm').style.padding=document.getElementById('apTi').style.padding='10px';};
+window.apOpen=id=>{
+  const ev=EVs.find(e=>e.id===id);if(!ev||!canAssign(ev))return;
+  if(ev.s2){cm('mPart');s2Sum(id);return;}
+  apEnsure();apId=id;const P=ev.participations||{};
+  document.getElementById('apNom').textContent=ev.nom+' - '+fmtS(ev.date);
+  document.getElementById('apMem').innerHTML='<option value="">Choisir le membre…</option>'+MEs.slice().sort((a,b)=>getMN(a.id).localeCompare(getMN(b.id))).map(m=>`<option value="${m.id}">${hx(getMN(m.id))}${P[m.id]==='oui'?' · déjà inscrit':P[m.id]==='benev'?' · bénévole':''}</option>`).join('');
+  const ds=(ev.disciplines||[]).filter(d=>DISC[d]);
+  document.getElementById('apDw').style.display=ds.length?'':'none';
+  document.getElementById('apD').innerHTML=ds.map(d=>`<option>${hx(d)}</option>`).join('');
+  ['apIn','apIs','apAc'].forEach(i=>document.getElementById(i).value='');
+  apTab('m');document.getElementById('mAddP').classList.add('open');
+};
+window.apSave=async()=>{
+  const ev=EVs.find(e=>e.id===apId);if(!ev||!canAssign(ev))return;
+  const ac=parseAccNames(document.getElementById('apAc').value);
+  if(apMode==='m'){
+    const id=document.getElementById('apMem').value;if(!id){showT('Choisissez le membre.');return;}
+    const st=document.getElementById('apSt').value,patch={participations:{...(ev.participations||{}),[id]:st}};
+    const ds=(ev.disciplines||[]).filter(d=>DISC[d]);
+    if(ds.length&&st==='oui')patch.choix={...(ev.choix||{}),[id]:{...((ev.choix||{})[id]||{}),d:document.getElementById('apD').value}};
+    if(ac.length){const all={...(ev.acc||{})};all[id]=accOf(ev,id).concat(ac);patch.acc=all;}
+    await evWrite(ev,patch);showT(getMN(id)+' ajouté(e) ✅');
+  }else{
+    const n=document.getElementById('apIn').value.trim();if(!n){showT('Saisissez le nom de la personne.');return;}
+    const o=document.getElementById('apIo').value,sp=document.getElementById('apIs').value.trim();
+    const k='i'+Date.now().toString(36);
+    await evWrite(ev,{invites:{...(ev.invites||{}),[k]:{n,o:sp?o+' - '+sp:o,a:ac}}});showT(n+' ajouté(e) ✅');
+  }
+  cm('mAddP');setTimeout(()=>showPart(ev.id),150);
+};
+window.ivDel=async(id,k)=>{const ev=EVs.find(e=>e.id===id);if(!ev||!canAssign(ev)||!confirm('Retirer cette personne ?'))return;
+  const v={...(ev.invites||{})};delete v[k];await evWrite(ev,{invites:Object.keys(v).length?v:null});setTimeout(()=>showPart(id),150);};
+function partText(ev){
+  const P=ev.participations||{},L=[];
+  const nm=i=>fullName(i);
+  const accs=i=>(ev.s2?s2AccOf(ev,i):accOf(ev,i));
+  const line=i=>{const a=accs(i);return '- '+nm(i)+(a.length?' (avec '+a.map(x=>x.n+(x.t==='e'?' (enfant)':'')).join(', ')+')':'');};
+  const ok=Object.keys(P).filter(i=>P[i]==='oui').sort((a,b)=>nm(a).localeCompare(nm(b))),bv=Object.keys(P).filter(i=>P[i]==='benev').sort((a,b)=>nm(a).localeCompare(nm(b)));
+  const iv=ev.s2?[]:ivOf(ev);
+  L.push(ev.nom,fmtL(ev.date)+(ev.heure&&/^\d/.test(ev.heure)?' à '+ev.heure.replace(':','h'):'')+(ev.lieu?' - '+ev.lieu:''),'');
+  L.push('PARTICIPANTS ('+ok.length+')');ok.forEach(i=>L.push(line(i)));if(!ok.length)L.push('- aucun pour le moment');
+  if(bv.length){L.push('','BÉNÉVOLES ('+bv.length+')');bv.forEach(i=>L.push(line(i)));}
+  if(iv.length){L.push('','INVITÉS ('+iv.length+')');iv.forEach(v=>L.push('- '+v.n+' ('+v.o+')'+((v.a||[]).length?' avec '+v.a.map(x=>x.n+(x.t==='e'?' (enfant)':'')).join(', '):'')));}
+  const tot=ok.length+bv.length+accTot(ev);
+  L.push('','Total : '+tot+' personne'+(tot>1?'s':'')+' (dont '+accTot(ev)+' accompagnant'+(accTot(ev)>1?'s':'')+' ou invité'+(accTot(ev)>1?'s':'')+')');
+  return noEmo(L.join('\n'));
+}
+window.partShare=async id=>{const ev=EVs.find(e=>e.id===id);if(!ev)return;const t=partText(ev);
+  if(navigator.share){try{await navigator.share({title:ev.nom,text:t});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  partCopy(id);};
+window.partCopy=async id=>{const ev=EVs.find(e=>e.id===id);if(!ev)return;const t=partText(ev);
+  try{await navigator.clipboard.writeText(t);showT('Liste copiée : collez-la dans un message ✅');}
+  catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');showT('Liste copiée ✅');}catch(_){showT('Copie impossible');}a.remove();}};
+{const _sp9=window.showPart;window.showPart=function(id){
+  _sp9(id);const ev=EVs.find(e=>e.id===id);if(!ev)return;const b=document.getElementById('partBody');if(!b)return;
+  if(!ev.s2){const iv=ivOf(ev);if(iv.length){const adm=canAssign(ev);
+    b.insertAdjacentHTML('afterbegin',`<div class="plg"><h4>🎟️ Invités extérieurs (${iv.length})</h4><div>${iv.map(v=>hx(v.n)+' <small>· '+hx(v.o)+'</small>'+((v.a||[]).length?`<div class="paccs">↳ avec ${v.a.map(x=>hx(x.n)+(x.t==='e'?' (enfant)':'')).join(', ')}</div>`:'')+(adm?` <a style="font-size:10px;cursor:pointer;" onclick="ivDel('${ev.id}','${v.k}')">✕ retirer</a>`:'')).join('<br>')}</div></div>`);}}
+  if(canAssign(ev))b.insertAdjacentHTML('afterbegin',`<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap"><button type="button" class="bp" style="flex:1;min-width:130px" onclick="apOpen('${ev.id}')">➕ AJOUTER QUELQU’UN</button><button type="button" class="be" style="flex:1;min-width:110px;padding:10px" onclick="partShare('${ev.id}')">📤 PARTAGER</button><button type="button" class="be" style="padding:10px" onclick="partCopy('${ev.id}')">📋 COPIER</button></div>`);
+};}
 window.__s2=true;
 </script>
 </body>
